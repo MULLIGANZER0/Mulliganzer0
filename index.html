@@ -94,6 +94,9 @@ details{font-size:14.5px;margin-top:10px;color:var(--suave)}summary{cursor:point
 code{word-break:break-all;color:var(--oro2)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.seg button{font-size:15px;line-height:1.35;padding:14px 8px}
 .bigresp{width:100%;margin-top:10px;font-size:23px;padding:19px;letter-spacing:.5px}
+#respbar{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:65;max-width:540px;margin:auto;display:none;background:linear-gradient(135deg,#f59e0b,#dc2626);color:#fff;border:3px solid #fff;border-radius:20px;padding:16px;text-align:center;font-size:26px;font-weight:900;box-shadow:0 14px 36px #000c;pointer-events:none}
+#respbar small{display:block;font-size:15px;font-weight:700;margin-top:3px}
+.votegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.votegrid button{font-size:15px;padding:11px 6px}
 .tile.conarte{background-color:#14102a;background-repeat:no-repeat;text-shadow:0 1px 5px #000}
 .tile.conarte .nm,.tile.conarte .cmdn{background:#0009;border-radius:8px;padding:1px 7px;display:inline-block;max-width:100%}
 .tile.conarte .life{text-shadow:0 3px 14px #000,0 1px 3px #000}
@@ -106,7 +109,7 @@ code{word-break:break-all;color:var(--oro2)}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="ghost">⚔️</div>
+<div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -126,6 +129,7 @@ let DB=validDb(params.get('db'))?params.get('db'):validDb(ls.get('db'))?ls.get('
 let code=(params.get('m')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false,guest=false;
 let mute=ls.get('mute')==='1';
+let narrador=ls.get('mz_narrador')==='1';
 const TEMAS=[['dorado','👑 Dorado premium','#e8c468'],['violeta','🔮 Violeta arcano','#a855f7'],['esmeralda','🌿 Esmeralda','#10b981'],['carmesi','🩸 Carmesí','#ef4444'],['azul','🌊 Azul profundo','#3b82f6']];
 let tema=TEMAS.some(t=>t[0]===ls.get('mz_tema'))?ls.get('mz_tema'):'dorado';
 function applyTema(){document.documentElement.dataset.tema=tema;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim()||'#0f0d17'}
@@ -179,9 +183,23 @@ function localStore(){
 function norm(s){
   s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
   for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
-    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
+    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
+  /* Pila de respuestas: Firebase puede devolver el array como objeto {0:…}.
+     Se mantiene s.respuesta (la de arriba) por compatibilidad. */
+  let pila=Array.isArray(s.respuestas)?s.respuestas:Object.values(s.respuestas||{});
+  pila=pila.map(x=>typeof x==='string'?x:x&&x.por).filter(x=>x&&s.j[x]);
+  if(!pila.length&&s.respuesta&&s.respuesta.por&&s.j[s.respuesta.por])pila=[s.respuesta.por];
+  s.respuestas=[...new Set(pila)];
+  if(s.respuestas.length)s.respuesta={por:s.respuestas[s.respuestas.length-1]};else delete s.respuesta;
+  s.votos=s.votos&&typeof s.votos==='object'?s.votos:{};
+  for(const k of['mvp','villano'])s.votos[k]=s.votos[k]&&typeof s.votos[k]==='object'?s.votos[k]:{};
   return s;
 }
+const pilaResp=s=>(s&&s.respuestas)||[];
+const respTop=s=>{const p=pilaResp(s);return p.length?p[p.length-1]:null};
+function syncResp(s){const t=respTop(s);if(t)s.respuesta={por:t};else delete s.respuesta}
+function conteoVotos(s,tipo){const c={};for(const v of Object.values((s.votos||{})[tipo]||{}))if(s.j[v])c[v]=(c[v]||0)+1;return c}
+function liderVotos(s,tipo){const c=conteoVotos(s,tipo),max=Math.max(0,...Object.values(c));return max?order(s).filter(i=>c[i]===max):[]}
 
 const esInvitados=()=>!!(S&&S.cfg&&S.cfg.invitados);
 const esCentral=()=>!!(S&&S.cfg&&S.cfg.central);
@@ -200,11 +218,12 @@ function nextAlive(s,from){const o=order(s),k=o.indexOf(from);for(let n=1;n<=o.l
 function fix(s){
   if(s.fase==='sala')return;
   const a=alive(s);
-  if(a.length<=1){if(s.fase==='juego'){settle(s);s.fase='fin';s.fin=store.now();delete s.respuesta}return}
+  if(a.length<=1){if(s.fase==='juego'){settle(s);s.fase='fin';s.fin=store.now();s.respuestas=[];delete s.respuesta}return}
   if(s.fase==='fin'){s.fase='juego';s.desde=store.now();delete s.fin}
-  if(why(s.j[s.turno.pid])){settle(s);s.turno={pid:nextAlive(s,s.turno.pid),n:s.turno.n+1};s.activo=s.turno.pid;s.turnoDesde=store.now()}
-  else if(!s.activo||why(s.j[s.activo])){settle(s);s.activo=s.turno.pid}
-  if(s.respuesta&&why(s.j[s.respuesta.por])){delete s.respuesta;if(s.fase==='juego')s.activo=s.turno.pid}
+  const antesPila=pilaResp(s).join(',');
+  s.respuestas=pilaResp(s).filter(i=>!why(s.j[i]));syncResp(s);
+  if(why(s.j[s.turno.pid])){settle(s);s.turno={pid:nextAlive(s,s.turno.pid),n:s.turno.n+1};s.activo=respTop(s)||s.turno.pid;s.turnoDesde=store.now()}
+  else if(!s.activo||why(s.j[s.activo])||antesPila!==s.respuestas.join(',')){settle(s);s.activo=respTop(s)||s.turno.pid}
 }
 function addLog(s,e){
   const id=store.now().toString(36)+uid().slice(0,4);
@@ -271,41 +290,54 @@ function start(){store.tx(s=>{
   if(s.fase!=='sala'||Object.keys(s.j).length<2)return false;
   const o=order(s),first=o[Math.floor(Math.random()*o.length)];
   for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.min*60000}
+  for(const p of Object.values(s.j))p.extras=0;s.respuestas=[];delete s.respuesta;s.votos={mvp:{},villano:{}};
   s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
   addLog(s,{tipo:'sorteo',a:first});
 })}
-function pass(){const n=S.turno.n,old=S.turno.pid,next=nextAlive(S,old);const r=store.tx(s=>{
-  if(s.fase!=='juego'||s.pausa||s.turno.n!==n)return false;
+function pass(){const n=S.turno.n,old=S.turno.pid;
+  const repite=(S.j[old].extras||0)>0&&!why(S.j[old]);
+  const next=repite?old:nextAlive(S,old);
+  const r=store.tx(s=>{
+  if(s.fase!=='juego'||s.pausa||s.turno.n!==n||s.turno.pid!==old)return false;
   settle(s);s.j[old].ms+=s.cfg.extra*1000;
-  if(s.respuesta){addLog(s,{tipo:'respuesta',on:false,por:s.respuesta.por});delete s.respuesta}
+  if(pilaResp(s).length){addLog(s,{tipo:'respuesta',on:false,por:respTop(s),pila:0});s.respuestas=[];delete s.respuesta}
   for(const p of Object.values(s.j)){p.mana={};p.storm=0}
-  s.turno={pid:nextAlive(s,old),n:n+1};s.activo=s.turno.pid;s.turnoDesde=store.now();
-  addLog(s,{tipo:'turno',a:s.turno.pid,por:old});
+  const extra=(s.j[old].extras||0)>0&&!why(s.j[old]);
+  if(extra)s.j[old].extras--;
+  s.turno={pid:extra?old:nextAlive(s,old),n:n+1};s.activo=s.turno.pid;s.turnoDesde=store.now();
+  addLog(s,{tipo:'turno',a:s.turno.pid,por:old,extra:!!extra});
 });if(esCentral())setFocus(next);return r}
+function turnoExtra(t,d){if(spectator||!S||S.fase!=='juego'||!S.j[t])return;return store.tx(s=>{
+  if(s.fase!=='juego'||!s.j[t])return false;
+  const v=Math.max(0,(s.j[t].extras||0)+d);if(v===(s.j[t].extras||0))return false;
+  s.j[t].extras=v;addLog(s,{tipo:'extra',a:t,n:d,total:v});
+})}
 function reanuda(s){if(s.pausa&&s.pausa.t&&s.turnoDesde)s.turnoDesde+=store.now()-s.pausa.t;delete s.pausa;s.desde=store.now()}
 function pause(){store.tx(s=>{
   if(s.fase!=='juego')return false;
   if(s.pausa)reanuda(s);else{settle(s);s.pausa={por:pid,t:store.now()}}
   addLog(s,{tipo:'pausa',on:!!s.pausa});
 })}
-/* «¡RESPONDO!»: se para el reloj de todos menos el de quien responde,
-   que pasa a ser el activo (como tener prioridad). Al soltar, el reloj
-   vuelve a quien tenía el turno. Si la partida está en pausa manual,
-   la pausa manda y ningún reloj corre hasta reanudar. */
+/* «¡RESPONDO!»: pila de respuestas. Quien responde último manda el reloj
+   (es el activo) y los demás quedan pausados; al soltar, el reloj vuelve
+   al anterior de la pila y, si no queda nadie, al jugador en turno.
+   Responder por encima de otro está permitido: te pones arriba de la pila.
+   Pasar turno limpia la pila. En pausa manual ningún reloj corre. */
 function respuesta(porId){const por=porId||pid;return store.tx(s=>{
-  if(s.fase!=='juego')return false;
-  if(s.respuesta&&(s.respuesta.por===por||s.cfg.central)){
-    const quien=s.respuesta.por;
-    settle(s);delete s.respuesta;
+  if(s.fase!=='juego'||!s.j[por]||why(s.j[por]))return false;
+  const pila=pilaResp(s).slice();
+  settle(s);
+  if(respTop(s)===por){
+    pila.pop();s.respuestas=pila;syncResp(s);
     if(s.pausa&&s.pausa.resp)reanuda(s); /* pausa antigua de la versión anterior */
-    s.activo=s.turno.pid;s.desde=store.now();
-    addLog(s,{tipo:'respuesta',on:false,por:quien});
+    s.activo=respTop(s)||s.turno.pid;s.desde=store.now();
+    addLog(s,{tipo:'respuesta',on:false,por,pila:pila.length,a:respTop(s)||s.turno.pid});
+  }else{
+    const encima=pila.length>0;
+    s.respuestas=pila.filter(i=>i!==por).concat(por);syncResp(s);
+    s.activo=por;s.desde=store.now();
+    addLog(s,{tipo:'respuesta',on:true,por,pila:s.respuestas.length,encima});
   }
-  else if(!s.respuesta){
-    settle(s);s.respuesta={por};s.activo=por;s.desde=store.now();
-    addLog(s,{tipo:'respuesta',on:true,por});
-  }
-  else return false;
 })}
 let timing=false;
 function checkTime(){
@@ -339,6 +371,45 @@ const SND={
   lento:()=>{[392,330].forEach((f,i)=>tone(f,.35,i*.22,'sine',.18))}
 };
 
+/* Narrador por voz: opt-in por móvil (por defecto apagado, también en
+   espectadores: solo habla si ese móvil lo activa). SOLO narra muertes.
+   Voz: la mejor femenina en español disponible; si no hay, la española
+   que haya; si tampoco, la voz por defecto en es-ES. */
+const VOCES_CHICA=['lucía','lucia','elena','mónica','monica','paulina','marisol','paloma','carmen','laura','sara','sofía','sofia','valentina','camila','isabela','fernanda','female','femenina','mujer','zira','samantha','google español'];
+function vozNarradora(){
+  if(!window.speechSynthesis)return null;
+  const voces=speechSynthesis.getVoices()||[];
+  const es=voces.filter(v=>/^es([-_]|$)/i.test(v.lang));
+  const puntua=v=>{const n=(v.name||'').toLowerCase();let p=0;
+    if(/^es[-_]es/i.test(v.lang))p+=4;
+    VOCES_CHICA.forEach((x,i)=>{if(n.includes(x))p+=Math.max(1,30-i)});
+    if(/natural|neural|premium|enhanced|online/.test(n))p+=6;
+    return p};
+  return es.sort((a,b)=>puntua(b)-puntua(a))[0]||null;
+}
+function narrar(txt){
+  if(!narrador||!window.speechSynthesis||!txt)return;
+  try{
+    const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';u.rate=1.0;u.pitch=1.05;
+    const v=vozNarradora();if(v){u.voice=v;u.lang=v.lang}
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+if(window.speechSynthesis){speechSynthesis.getVoices();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices())}
+/* Quién lo mató: último daño (vida/comandante) registrado contra él.
+   Rendición, veneno o reloj: frase acorde, sin inventar asesino. */
+function fraseMuerte(i){
+  const p=S.j[i],n=name(i);
+  if(p.rendido)return '¡'+n+' se ha rendido!';
+  if(p.tiempo&&p.vida>0&&p.veneno<10)return '¡'+n+' se ha quedado sin tiempo!';
+  if(p.veneno>=10&&p.vida>0)return '¡'+n+' ha caído por el veneno!';
+  const ops=Object.values(S.log).filter(e=>!e.undone&&e.por&&e.por!==i&&['dano','cmd'].includes(e.tipo)
+    &&(e.ops||[]).some(o=>o.p==='j/'+i+'/vida'&&o.d<0)).sort((a,b)=>b.t-a.t);
+  const asesino=ops.length&&S.j[ops[0].por]?name(ops[0].por):null;
+  return asesino?'¡'+n+' ha caído a manos de '+asesino+'!':'¡'+n+' ha caído!';
+}
+
 /* ---------- avisos ---------- */
 function toast(msg,undoId){
   const d=document.createElement('div');d.innerHTML=`<span>${esc(msg)}</span>`+(undoId?`<button data-a="undo" data-v="${esc(undoId)}">Deshacer</button>`:'');
@@ -353,10 +424,11 @@ function describe(e){
     case'vida':return`${q}: +${n} vida a ${a}`;
     case'cmd':return e.n<0?`${q} corrige ${n} de comandante a ${a}`:`${q}: ${n} de comandante a ${a}${e.o?` y ${e.o} a los demás`:''}`;
     case'veneno':return`${q}: ${e.n>0?'+':'−'}${n} veneno a ${a}`;
-    case'turno':return`Turno de ${a}`;
+    case'turno':return e.extra?`➕ Turno extra de ${a}`:`Turno de ${a}`;
+    case'extra':return e.n>0?`➕ ${a} encola un turno extra (${e.total} pendiente${e.total>1?'s':''})`:`${a} quita un turno extra (${e.total} pendiente${e.total===1?'':'s'})`;
     case'sorteo':return`Empieza ${a}`;
     case'pausa':return e.on?`${q} pausa los relojes`:`${q} reanuda`;
-    case'respuesta':return e.on?`✋ ¡${q} responde! (corre su reloj)`:`${q} suelta la respuesta`;
+    case'respuesta':return e.on?`✋ ¡${q} responde!${e.encima?' ¡Por encima!':''} (corre su reloj)`:`${q} suelta la respuesta${e.pila?` · sigue respondiendo ${name(e.a)}`:''}`;
     case'tiempo':return`${a} se queda sin tiempo`;
     case'dado':return`${q} tira ${e.k}: ${e.r}`;
     case'ruleta':return`Ruleta de ${q}: sale ${a}`;
@@ -384,19 +456,21 @@ function effects(){
     const sig=e.t+(e.undone?'u':'');if(seen[id]===sig)continue;seen[id]=sig;
     if(first||store.now()-e.t>8000)continue;
     if(e.undone){toast('Deshecho: '+describe(e));continue}
-    if(e.tipo==='turno'||e.tipo==='sorteo'){if(esCentral()){SND.teToca();toast('Turno de '+name(e.a));for(const r of (S.j[e.a]?.rec||[]))toast('📌 '+name(e.a)+': '+r)}else if(e.a===pid&&!spectator){avisoTeToca();toast('¡Te toca!');for(const r of (S.j[pid]?.rec||[]))toast('📌 Recordatorio: '+r)}else SND.turno()}
+    if(e.tipo==='turno'||e.tipo==='sorteo'){if(esCentral()){SND.teToca();toast((e.extra?'➕ Turno extra de ':'Turno de ')+name(e.a));for(const r of (S.j[e.a]?.rec||[]))toast('📌 '+name(e.a)+': '+r)}else if(e.a===pid&&!spectator){avisoTeToca();toast('¡Te toca!');for(const r of (S.j[pid]?.rec||[]))toast('📌 Recordatorio: '+r)}else SND.turno()}
     else if(SND[e.tipo])SND[e.tipo]();
     if(e.tipo==='ruleta')roulette(e);
     if(e.tipo==='dado'){SND.dado();toast(describe(e))}
-    if(e.tipo==='pausa'||e.tipo==='tiempo'||e.tipo==='respuesta')toast(describe(e));
+    if(e.tipo==='pausa'||e.tipo==='tiempo')toast(describe(e));
+    if(e.tipo==='respuesta'){toast(describe(e));if(e.on){navigator.vibrate&&navigator.vibrate([400,120,400,120,700]);SND.teToca()}}
+    if(e.tipo==='extra'){toast(describe(e));if(e.n>0&&e.a===pid)navigator.vibrate&&navigator.vibrate(150)}
     if(pid&&e.por!==pid&&e.ops&&e.ops.some(o=>o.p.startsWith(`j/${pid}/`))){
       toast(describe(e),id);navigator.vibrate&&navigator.vibrate(120);
     }
   }
   const dead=new Set(order(S).filter(i=>why(S.j[i])));
-  for(const i of dead)if(!wasDead.has(i)&&!first){SND.eliminado();toast(`${name(i)} eliminado: ${why(S.j[i])}`)}
+  for(const i of dead)if(!wasDead.has(i)&&!first){SND.eliminado();toast(`${name(i)} eliminado: ${why(S.j[i])}`);narrar(fraseMuerte(i))}
   wasDead=dead;
-  if(S.fase==='fin'){recordStats();if(!wasFin&&!first){SND.victoria();sheet={k:'fin'}}}
+  if(S.fase==='fin'){recordStats();syncVotosStats();if(!wasFin&&!first){SND.victoria();sheet={k:'fin'};}}
   if(S.fase==='juego'&&sheet?.k==='fin')sheet=null;
   wasFin=S.fase==='fin';
 }
@@ -577,7 +651,7 @@ function recordStats(){
   e.partidas++;if(gane)e.victorias++;
   // historial del grupo
   stats.historial=Array.isArray(stats.historial)?stats.historial:[];
-  stats.historial.unshift({fecha:S.fin||Date.now(),ganador:w?S.j[w].n:'Empate',gane,miCmd:cmd,turnos:S.turno.n,duracion:Math.round(((S.fin||Date.now())-S.inicio)/1000),
+  stats.historial.unshift({inicio:S.inicio,fecha:S.fin||Date.now(),ganador:w?S.j[w].n:'Empate',gane,miCmd:cmd,turnos:S.turno.n,mvp:liderVotos(S,'mvp').map(i=>S.j[i].n),villano:liderVotos(S,'villano').map(i=>S.j[i].n),duracion:Math.round(((S.fin||Date.now())-S.inicio)/1000),
     jugadores:order(S).map(i=>({n:S.j[i].n,cmd:S.j[i].mazo?.cmd||''}))});
   stats.historial=stats.historial.slice(0,50);
   // estadísticas por mazo y contra comandantes rivales
@@ -600,6 +674,16 @@ function recordStats(){
   const porTurno={};for(const x of elim)porTurno[x.turno]=(porTurno[x.turno]||0)+1;
   if(Object.values(porTurno).some(n=>n>=2))dar('doble');
   saveStats();
+}
+/* Los votos llegan después de registrar la partida: se vuelcan al historial
+   de esa partida (sin ranking permanente ni ELO). */
+function syncVotosStats(){
+  if(spectator||!S||S.fase!=='fin'||esInvitados()||esCentral())return;
+  const hist=Array.isArray(stats.historial)?stats.historial:[];
+  const h=hist.find(x=>x.inicio===S.inicio);if(!h)return;
+  const mvp=liderVotos(S,'mvp').map(i=>S.j[i].n),villano=liderVotos(S,'villano').map(i=>S.j[i].n);
+  if(JSON.stringify(h.mvp||[])===JSON.stringify(mvp)&&JSON.stringify(h.villano||[])===JSON.stringify(villano))return;
+  h.mvp=mvp;h.villano=villano;saveStats();
 }
 async function doSearch(q){
   searchMsg='Buscando…';searchRes=[];render();
@@ -705,6 +789,8 @@ function claim(){
 }
 function tags(p,i){
   const t=[];
+  if(respTop(S)===i)t.push('✋ Respondiendo');else if(pilaResp(S).includes(i))t.push('✋ En la pila');
+  if(p.extras)t.push('➕ Extra ×'+p.extras);
   if(S.monarca===i)t.push('👑');if(S.inic===i)t.push('🗡️ Inic.');if(p.bend)t.push('🏙️ Bendición');
   if(p.veneno)t.push('☠️'+p.veneno);if(p.energia)t.push('⚡'+p.energia);if(p.exp)t.push('⭐'+p.exp);
   if(p.rad)t.push('☢️ Rad '+p.rad);if(p.velocidad)t.push('🏎️ Vel. '+p.velocidad+(p.velocidad>=4?' ¡Máx!':''));if(p.tesoros)t.push('🪙 Tesoros '+p.tesoros);
@@ -730,10 +816,11 @@ function tile(i,mine,readonly){
 }
 function central(){
   const o=order(S);
-  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${S.respuesta?' · ✋ ¡'+esc(name(S.respuesta.por))+' responde!':''}</div></div>
+  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${respTop(S)?' · ✋ ¡'+esc(name(respTop(S)))+' está respondiendo!':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
   ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
+  <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
 function game(){
@@ -745,15 +832,22 @@ function game(){
   <div id="grid">${order(S).filter(i=>i!==pid).map(i=>tile(i)).join('')}</div>
   <div class="center" data-drop="*">🌀 Centro: daño a todos</div>${tile(pid,true)}
   <div class="warn slowbar" style="text-align:center;display:none"></div>
-  ${S.respuesta?`<div class="warn" style="text-align:center">✋ ¡${esc(name(S.respuesta.por))} responde! · corre su reloj, los demás pausados</div>`:''}
+  ${respTop(S)?`<div class="warn" style="text-align:center;font-size:18px">✋ ¡${esc(name(respTop(S)))} está respondiendo! · corre su reloj, los demás pausados${pilaResp(S).length>1?`<br><span class="small" style="color:#fff">Pila: ${pilaResp(S).map(i=>esc(name(i))).join(' → ')}</span>`:''}</div>`:''}
   <div class="stormbar"><span>🌩️ Tormenta</span><button data-a="bump" data-v="${esc(pid)}|storm|-1">−</button><span class="big">${me.storm||0}</span><button data-a="bump" data-v="${esc(pid)}|storm|1">+</button>
   ${Object.entries(MANA).map(([m,v])=>`<button class="mchip" data-a="bump" data-v="${esc(pid)}|mana/${m}|1">${v[0]}${me.mana[m]?' '+me.mana[m]:''}</button>`).join('')}</div>
   <p class="small">Tormenta y maná flotante se limpian solos al pasar turno.</p>
   <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}
   <button data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button data-a="roulette">🎯 Ruleta</button><button data-a="undomine">↶ Deshacer</button></div>
+  <div class="row" style="margin-top:10px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${me.extras?' ('+me.extras+' en cola)':''}</button>${me.extras?`<button data-a="extra" data-v="${esc(pid)}|-1">Quitar uno</button>`:''}</div>
+  ${order(S).some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${order(S).filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
   <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · todos a ${S.cfg.vida} vidas y contadores a cero</button>
-  <button class="bigresp ${S.respuesta?'on':'p'}" data-a="respuesta" ${S.respuesta&&S.respuesta.por!==pid&&!esCentral()?'disabled':''}>${S.respuesta?(esCentral()||S.respuesta.por===pid?'↩️ Soltar respuesta'+(esCentral()&&S.respuesta.por!==pid?' de '+esc(name(S.respuesta.por)):''):'✋ ¡'+esc(name(S.respuesta.por))+' responde!'):'✋ ¡RESPONDO!'}</button>
-  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde: corre su reloj y los demás quedan pausados.':'Corre tu reloj y los demás quedan pausados hasta que sueltes.'}</p>`;
+  ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
+    const txt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
+      :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
+      :yoPila?'✋ Responder por encima de '+esc(name(top))
+      :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
+    return `<button class="bigresp ${yoTop?'on':'p'}" data-a="respuesta" ${why(me)?'disabled':''}>${txt}</button>`})()}
+  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.':'Todos vibran, corre tu reloj y los demás quedan pausados. Otro puede responder por encima; al soltar, vuelve al anterior.'}</p>`;
 }
 const stepper=(t,f,label,v)=>`<div class="st"><span class="g">${label}</span><button data-a="bump" data-v="${esc(t)}|${f}|-1">−</button><b>${v||0}</b><button data-a="bump" data-v="${esc(t)}|${f}|1">+</button></div>`;
 const cmdSources=not=>order(S).filter(i=>i!==not).flatMap(i=>S.j[i].par?[[i,S.j[i].n+' (1º)'],[i+'_b',S.j[i].n+' (2º)']]:[[i,S.j[i].n]]);
@@ -766,6 +860,8 @@ function sheetHTML(){
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
     ${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}
     <div class="row"><input class="g" id="cn" maxlength="14" placeholder="Nuevo contador" style="width:auto"><button data-a="custom">Añadir</button></div>
+    <h2>➕ Turnos extra en cola: ${p.extras||0}</h2><div class="row"><button class="g" data-a="extra" data-v="${esc(t)}|1">➕ Turno extra para ${esc(p.n)}</button>${p.extras?`<button data-a="extra" data-v="${esc(t)}|-1">Quitar uno</button>`:''}</div>
+    <p class="small">Al pasar su turno, si tiene extras en cola repite turno consumiendo uno, sin descuadrar el orden.</p>
     <h2>Estado</h2><div class="row"><button data-a="monarch" class="${S.monarca===t?'on':''}">👑 Monarca</button><button data-a="init" class="${S.inic===t?'on':''}">🗡️ Iniciativa</button><button data-a="bless" class="${p.bend?'on':''}">🏙️ Bendición de la ciudad</button>${t===pid||esCentral()?`<button class="r" data-a="concede">${esCentral()&&t!==pid?'Rendir a '+esc(p.n):'Rendirme'}</button>`:''}${esCentral()&&t!==pid?`<button data-a="focus" data-v="${esc(t)}">🎮 Controlar a ${esc(p.n)}</button>`:''}</div>`;
   if(k==='all'){const mz=S.j[pid].mazo;return`<h2>🌀 Daño a todos tus rivales</h2>${mz&&mz.img?`<img src="${esc(mz.img)}" alt="" style="width:100%;max-height:150px;object-fit:cover;object-position:top;border-radius:14px">`:''}${amountUI()}<p class="s">¿Cuánta vida ganas?</p><div class="row">${['Nada',amount+' vidas',amount*(alive(S).length-1)+' (la suma)'].map((x,n)=>`<button class="g ${gain===n?'on':''}" data-a="gain" data-v="${n}">${x}</button>`).join('')}</div><button class="p" style="width:100%;margin-top:12px" data-a="doall">Atacar</button>`}
   if(k==='one'&&p){const me=S.j[pid];const mz=me.mazo;const art=mz?(sheet.src===pid+'_b'?(mz.img2||mz.img):mz.img):'';
@@ -779,7 +875,9 @@ function sheetHTML(){
     <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div>
     ${S.cfg.noche?`<div class="row" style="margin-top:8px"><button class="g" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Clasificación de la noche ${esc(S.cfg.noche)}</button></div>`:''}
     <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">📜 Historial</button><button class="g" data-a="day">${S.dia==='dia'?'🌙 Noche':'☀️ Día'}</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="share">📤 Compartir</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
     <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia sin salir</button>
     <p class="small">Reiniciar pone a todos a ${S.cfg.vida} vidas y los contadores a cero y sigue la partida aquí. Nueva partida vuelve a la sala para cambiar jugadores o mazos.</p>
     <button class="rematchbtn r" style="margin-top:8px" data-a="rematch">🔄 Nueva partida · volver a la sala</button>
@@ -797,6 +895,14 @@ function sheetHTML(){
     for(const e of Object.values(S.log))if(!e.undone&&e.por&&['dano','cmd'].includes(e.tipo))for(const o of e.ops||[])if(o.p.endsWith('/vida')&&o.d<0&&!o.p.startsWith(`j/${e.por}/`))dmg[e.por]=(dmg[e.por]||0)-o.d;
     const topDmg=order(S).slice().sort((a,b)=>(dmg[b]||0)-(dmg[a]||0))[0],slow=order(S).slice().sort((a,b)=>(S.j[b].usado||0)-(S.j[a].usado||0))[0];
     return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}</div>`).join('')}
+    ${(()=>{const puedeVotar=!spectator&&!esInvitados();
+      const miVoto=tipo=>esCentral()?(S.votos[tipo]||{}).central:(S.votos[tipo]||{})[pid];
+      const bloque=(tipo,titulo)=>{const c=conteoVotos(S,tipo),lid=liderVotos(S,tipo),total=Object.values(c).reduce((a,b)=>a+b,0);
+        return `<h2>${titulo}</h2>${total?`<p class="small">${total} voto${total>1?'s':''} · ${lid.length?'va'+(lid.length>1?'n':'')+' ganando: <b>'+lid.map(i=>esc(name(i))).join(' y ')+'</b>':''}</p>`:'<p class="small">Aún sin votos.</p>'}
+        <div class="votegrid">${order(S).map(i=>`<button data-a="votar" data-v="${tipo}|${esc(i)}" class="${miVoto(tipo)===i?'on':''}" ${puedeVotar?'':'disabled'} style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}">${esc(name(i))}${c[i]?' · '+c[i]+'🗳️':''}${miVoto(tipo)===i?' ✓':''}</button>`).join('')}</div>`};
+      return `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">🗳️ MVP y villano de la partida</h2>
+      <p class="small">${esInvitados()?'En partidas de invitados no hay votación.':spectator?'Los espectadores miran los resultados en vivo, sin votar.':esCentral()?'Votación única desde este teléfono central. Toca un nombre en cada categoría; puedes cambiar tu voto.':'Toca un nombre en cada categoría; puedes cambiar tu voto. Resultados en vivo para todos.'}</p>
+      ${bloque('mvp','⭐ MVP')}${bloque('villano','😈 Villano')}</div>`})()}
     <button class="rematchbtn p" style="margin-top:14px" data-a="reiniciar">🔄 Reiniciar · otra partida ya</button>
     <button style="width:100%;margin-top:8px;min-height:56px" data-a="rematch">🪑 Revancha · volver a la sala</button>
     <div class="row" style="margin-top:8px"><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
@@ -844,7 +950,7 @@ function sheetHTML(){
     <h2>Por comandante</h2>${pc.length?pc.map(([c,e])=>`<div class="log"><b>${esc(decodeURIComponent(c))}</b> · ${e.victorias}/${e.partidas} victorias</div>`).join(''):'<p class="small">Aún sin partidas registradas. Se registran al terminar una partida en la que juegues.</p>'}
     <h2>Por mazo</h2>${pm.length?pm.map(m=>`<div class="log"><b>${esc(m.nombre)}</b> · ${m.victorias}/${m.partidas} victorias${Object.keys(m.vs||{}).length?`<div class="small">Contra: ${Object.entries(m.vs).map(([c,v])=>esc(decodeURIComponent(c))+' '+v.victorias+'/'+v.partidas).join(' · ')}</div>`:''}</div>`).join(''):'<p class="small">Sin datos por mazo todavía.</p>'}
     <h2>⚔️ Rivalidades</h2>${Object.keys(riv).length?Object.entries(riv).sort((a,b)=>b[1].p-a[1].p).map(([n,r])=>`<div class="log"><b>${esc(n)}</b> · ${r.p} partidas juntos · te ganó ${r.meGana} · ganaste tú ${r.leGano}</div>`).join(''):'<p class="small">Sin rivalidades todavía.</p>'}
-    <h2>🕘 Últimas partidas</h2>${hist.length?hist.slice(0,15).map(h=>`<div class="log">${new Date(h.fecha).toLocaleDateString('es-ES')} · 🏆 ${esc(h.ganador)} · ${h.turnos} turnos · ${(h.jugadores||[]).map(j=>esc(j.n)+(j.cmd?' ('+esc(j.cmd)+')':'')).join(', ')}</div>`).join(''):'<p class="small">Aún no hay historial.</p>'}`}
+    <h2>🕘 Últimas partidas</h2>${hist.length?hist.slice(0,15).map(h=>`<div class="log">${new Date(h.fecha).toLocaleDateString('es-ES')} · 🏆 ${esc(h.ganador)} · ${h.turnos} turnos · ${(h.jugadores||[]).map(j=>esc(j.n)+(j.cmd?' ('+esc(j.cmd)+')':'')).join(', ')}${(h.mvp||[]).length?` · ⭐ MVP: ${esc(h.mvp.join(' y '))}`:''}${(h.villano||[]).length?` · 😈 Villano: ${esc(h.villano.join(' y '))}`:''}</div>`).join(''):'<p class="small">Aún no hay historial.</p>'}`}
   if(k==='search')return`<h2>🔎 Buscador de cartas</h2>${S&&S.fase==='juego'?'<p class="small">⏸️ Reloj en pausa mientras buscas. Al cerrar, se reanuda.</p>':''}
     <div class="row"><input class="g" id="searchq" placeholder="Nombre o texto, ej.: cyclonic rift" style="width:auto"><button class="p" data-a="dosearch">Buscar</button></div>
     ${searchMsg?`<p class="small" style="margin-top:8px">${esc(searchMsg)}</p>`:''}
@@ -858,8 +964,10 @@ function sheetHTML(){
       return`<figure>${img?`<img src="${esc(img)}" alt="${esc(nombre)}">`:`<div class="warn">${c.error?'No se pudo cargar la carta: '+esc(c.error):'Cargando carta de Scryfall…'}</div>`}
       <figcaption><b>${esc(nombre)}</b>${cs?' <span class="small">'+esc(cs)+'</span>':''}${tp?`<div class="small">${esc(tp)}</div>`:''}${texto?`<div class="oracle">${esc(texto)}</div>`:''}</figcaption></figure>`}).join('')}</div>
     <p class="small">Datos e imágenes de Scryfall. Toca fuera o el botón «✕ Cerrar» de arriba para cerrar.</p>`}
-  if(k==='responde')return`<h2>✋ ¿Quién responde?</h2><p class="small">Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.</p>
-    ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">✋ ¡${esc(S.j[i].n)} responde!</button>`).join('')}`;
+  if(k==='responde'){const pila=pilaResp(S),top=respTop(S);
+    return`<h2>✋ ¿Quién responde?</h2><p class="small">${top?'Ahora responde <b>'+esc(name(top))+'</b>. Otro puede responder por encima; quien está arriba puede soltar y el reloj vuelve al anterior de la pila.':'Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.'}</p>
+    ${pila.length?`<p class="small">Pila: ${pila.map(i=>esc(name(i))).join(' → ')}</p>`:''}
+    ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">${top===i?'↩️ '+esc(S.j[i].n)+' suelta la respuesta':pila.includes(i)?'✋ ¡'+esc(S.j[i].n)+' responde por encima!':'✋ ¡'+esc(S.j[i].n)+' responde!'}</button>`).join('')}`}
   if(k==='noche')return nightHTML();
   if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
@@ -874,6 +982,8 @@ function render(){
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
+  const rb=$('#respbar'),top=S&&S.fase==='juego'?respTop(S):null;
+  if(rb){if(top){rb.innerHTML='✋ ¡'+esc(name(top))+' está respondiendo!<small>Corre su reloj · los demás pausados'+(pilaResp(S).length>1?' · pila: '+pilaResp(S).map(i=>esc(name(i))).join(' → '):'')+'</small>';rb.style.display='block';app.style.paddingBottom='calc(150px + env(safe-area-inset-bottom))'}else{rb.style.display='none';app.style.paddingBottom=''}}
   const faseAhora=S?S.fase:null;
   if(faseAhora==='juego'&&lastFase!=='juego')window.scrollTo(0,0);
   lastFase=faseAhora;
@@ -931,17 +1041,17 @@ function reiniciar(){store.tx(s=>{
   const primero=s.turno&&s.j[s.turno.pid]?s.turno.pid:order(s)[0];
   for(const p of Object.values(s.j)){
     p.vida=s.cfg.vida;p.ms=s.cfg.min*60000;p.usado=0;p.dmg={};p.mana={};
-    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros'])p[k]=0;
+    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras'])p[k]=0;
     for(const c of Object.values(p.custom||{}))c.v=0;
     delete p.bend;delete p.rendido;delete p.tiempo;
   }
-  delete s.monarca;delete s.inic;delete s.dia;delete s.pausa;delete s.respuesta;delete s.fin;
+  delete s.monarca;delete s.inic;delete s.dia;delete s.pausa;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};delete s.fin;
   s.fase='juego';s.turno={pid:primero,n:1};s.activo=primero;
   s.inicio=store.now();s.turnoDesde=s.inicio;s.desde=s.inicio;s.log={};
   addLog(s,{tipo:'sorteo',a:primero});
 })}
 function rematch(){store.tx(s=>{
-  s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;
+  s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};
   for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
@@ -1152,11 +1262,16 @@ const ACT={
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
   mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()},
   respuesta:()=>{
-    if(esCentral()&&!S.respuesta){sheet={k:'responde'};render();return}
-    const volver=S.turno.pid;respuesta();
-    if(esCentral())setFocus(volver);
+    if(esCentral()){sheet={k:'responde'};render();return}
+    respuesta();
   },
   respondecomo:v=>{sheet=null;respuesta(v);setFocus(v)},
+  extra:v=>{const[t,d]=String(v).split('|');turnoExtra(t,+d)},
+  narrador:()=>{narrador=!narrador;ls.set('mz_narrador',narrador?'1':'0');render();toast(narrador?'🎙️ Narrador encendido: solo anunciará las muertes':'🔇 Narrador apagado')},
+  votar:v=>{if(spectator||esInvitados()||!S||S.fase!=='fin')return;const[tipo,destino]=String(v).split('|');
+    if(!['mvp','villano'].includes(tipo)||!S.j[destino])return;
+    const votante=esCentral()?'central':pid;if(!votante)return;
+    store.tx(s=>{if(s.fase!=='fin'||!s.j[destino])return false;s.votos=s.votos||{mvp:{},villano:{}};s.votos[tipo]=s.votos[tipo]||{};s.votos[tipo][votante]=destino})},
   mode:v=>{modoCentral=v==='central';render()},
   focus:v=>{sheet=null;setFocus(v)},
   addplayer:()=>{
@@ -1269,7 +1384,7 @@ document.addEventListener('click',e=>{
   if(e.target===$('#sheet')){closeSheet();return}
   const el=e.target.closest('[data-a]');
   if(el&&!el.disabled){
-    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','mute','search','dosearch','sheet'];
+    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','mute','narrador','search','dosearch','sheet'];
     if(spectator&&S&&!lectura.includes(el.dataset.a))return;
     if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0'].includes(el.dataset.v))return;
     ACT[el.dataset.a]?.(el.dataset.v);
