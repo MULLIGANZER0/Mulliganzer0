@@ -131,7 +131,8 @@ let modoCentral=false;
 let nightData=null,nightCode='',nightOff=null,slowKey='',nightHash='',nightTimer=null,podResult=null;
 
 /* ---------- almacenamiento ---------- */
-function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error(src));document.head.appendChild(s)})}
+const scriptCache={};
+function loadScript(src){if(!scriptCache[src])scriptCache[src]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete scriptCache[src];ko(new Error(src))};document.head.appendChild(s)});return scriptCache[src]}
 async function fireStore(url){
   if(!window.firebase){
     await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
@@ -217,7 +218,7 @@ function applyOps(s,ops,sign){
 }
 /* Una jugada = lista de cambios. Los toques seguidos se agrupan en una sola línea. */
 function play(tipo,ops,info={},merge){
-  if(!ops.length)return;
+  if(spectator||!ops.length)return;
   return store.tx(s=>{
     applyOps(s,ops,1);
     let done=false;
@@ -272,6 +273,7 @@ function start(){store.tx(s=>{
 function pass(){const n=S.turno.n,old=S.turno.pid,next=nextAlive(S,old);const r=store.tx(s=>{
   if(s.fase!=='juego'||s.pausa||s.turno.n!==n)return false;
   settle(s);s.j[old].ms+=s.cfg.extra*1000;
+  if(s.respuesta){addLog(s,{tipo:'respuesta',on:false,por:s.respuesta.por});delete s.respuesta}
   for(const p of Object.values(s.j)){p.mana={};p.storm=0}
   s.turno={pid:nextAlive(s,old),n:n+1};s.activo=s.turno.pid;s.turnoDesde=store.now();
   addLog(s,{tipo:'turno',a:s.turno.pid,por:old});
@@ -303,7 +305,7 @@ function respuesta(porId){const por=porId||pid;return store.tx(s=>{
 })}
 let timing=false;
 function checkTime(){
-  if(!S||S.fase!=='juego'||S.pausa||timing||left(S,S.activo)>0)return;
+  if(spectator||!S||S.fase!=='juego'||S.pausa||timing||left(S,S.activo)>0)return;
   timing=true;
   Promise.resolve(store.tx(s=>{
     const i=s.activo;if(s.fase!=='juego'||s.pausa||left(s,i)>0)return false;
@@ -413,14 +415,23 @@ const jget=(k,d)=>{try{return JSON.parse(ls.get(k))??d}catch(e){return d}};
 const jset=(k,v)=>ls.set(k,JSON.stringify(v));
 let decks=jget('mz_decks',[]),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
 let selDeck=ls.get('mz_selDeck')||'',user=null,authMsg='',searchRes=[],searchMsg='',searchPaused=false,editDeck=null;
+let authReady=null,authCargando=true;
 const deckById=id=>decks.find(d=>d.id===id);
 function saveDecks(){jset('mz_decks',decks);cloudSave()}
 function saveStats(){jset('mz_stats',stats);cloudSave()}
 const FB_DEFAULT={apiKey:"AIzaSyC5p6uekECCI-aIJkNAHmYeiZFx6brz_Ck",authDomain:"mulliganzer0.firebaseapp.com",databaseURL:"https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mulliganzer0",storageBucket:"mulliganzer0.firebasestorage.app",messagingSenderId:"248959428255",appId:"1:248959428255:web:706aef6fccb31d6674e4aa"};
 function fbConfig(){return FB_DEFAULT}
+/* Firebase no admite . # $ [ ] / en las claves: se codifican (Mr. House -> Mr%2E%20House) */
+const fbKey=v=>encodeURIComponent(String(v??'')).replace(/\./g,'%2E').replace(/!/g,'%21').replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/\*/g,'%2A');
+function saneKeys(v){
+  if(Array.isArray(v))return v.map(saneKeys);
+  if(v&&typeof v==='object'){const o={};for(const[k,x]of Object.entries(v))o[k.replace(/\./g,'%2E').replace(/#/g,'%23').replace(/\$/g,'%24').replace(/\[/g,'%5B').replace(/\]/g,'%5D').replace(/\//g,'%2F')]=saneKeys(x);return o}
+  return v;
+}
 async function cloudSave(){
+  if(!user&&authReady)await waitAuth(3000);
   if(!user||!window.firebase||!firebase.apps.length)return;
-  try{await firebase.database().ref('usuarios/'+user.uid).update({mazos:decks,stats,nombre:user.displayName||''})}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
+  try{await firebase.database().ref('usuarios/'+user.uid).update(saneKeys({mazos:decks,stats,nombre:user.displayName||''}))}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
 }
 async function cloudLoad(){
   if(!user)return;
@@ -430,16 +441,30 @@ async function cloudLoad(){
   }catch(e){authMsg='No se pudo leer tu perfil en la nube. Inténtalo de nuevo en un momento.'}
   render();
 }
-async function initAuth(){
-  const cfg=fbConfig();if(!cfg)return false;
-  try{
-    if(!window.firebase)await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-    await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
-    await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
-    if(!firebase.apps.length)firebase.initializeApp(Object.assign({},cfg,{databaseURL:cfg.databaseURL||DB}));
-    firebase.auth().onAuthStateChanged(u=>{user=u;if(u)cloudLoad();render()});
-    return true;
-  }catch(e){authMsg='No se pudo cargar Firebase Auth: '+e.message;return false}
+function waitAuth(ms){if(!authReady)return Promise.resolve(!!user);
+  return Promise.race([authReady,new Promise(r=>setTimeout(()=>r(!!user),ms))])}
+function initAuth(){
+  if(authReady)return authReady;
+  authReady=(async()=>{
+    const cfg=fbConfig();if(!cfg){authCargando=false;return false}
+    try{
+      if(!window.firebase)await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+      if(!firebase.apps.length)firebase.initializeApp(Object.assign({},cfg,{databaseURL:cfg.databaseURL||DB}));
+      await new Promise(res=>{
+        let primero=true;
+        firebase.auth().onAuthStateChanged(u=>{
+          user=u;authCargando=false;
+          if(u)cloudLoad();
+          render();
+          if(primero){primero=false;res(true)}
+        },()=>{authCargando=false;if(primero){primero=false;res(false)}});
+      });
+      return true;
+    }catch(e){authCargando=false;authMsg='No se pudo cargar Firebase Auth: '+e.message;render();return false}
+  })();
+  return authReady;
 }
 async function signIn(){
   if(!await initAuth()){render();return}
@@ -483,7 +508,7 @@ async function analyzeDeck(d){
   const low=new Set(names.map(n=>n.toLowerCase()));
   const combos=[...new Set(COMBOS.filter(([a,b])=>low.has(a.toLowerCase())&&low.has(b.toLowerCase())).map(([a,b])=>a+' + '+b))];
   let est=2;
-  if(gc.length>6||fast.length>3)est=5;else if(gc.length>3||fast.length>0||extra.length>1)est=4;else if(gc.length>0)est=3;
+  if(gc.length>6||fast.length>3)est=5;else if(combos.length||gc.length>3||fast.length>0||extra.length>1)est=4;else if(gc.length>0)est=3;
   d.analysis={gc,fast,extra,missing,combos,est,total:cards.reduce((a,c)=>a+c.n,0),fecha:Date.now()};
   const datos=c=>{if(!c)return{art:'',carta:'',txt:'',tipo:'',coste:''};const u=c.image_uris||(c.card_faces||[])[0]?.image_uris||{};
     const caras=(c.card_faces||[]).map(f=>f.oracle_text||'').filter(Boolean);
@@ -493,7 +518,8 @@ async function analyzeDeck(d){
   d.img2=c2.art;d.carta2=c2.carta;d.cmd2Txt=c2.txt;d.cmd2Tipo=c2.tipo;d.cmd2Coste=c2.coste;
   return d;
 }
-const deckInfo=d=>d?{id:d.id,nombre:d.name,cmd:d.cmd[0]||'',cmd2:d.cmd[1]||'',bracket:d.bracket||'',est:d.analysis?d.analysis.est:'',gc:d.analysis?d.analysis.gc.length:'',combos:d.analysis?(d.analysis.combos||[]):[],img:d.img||'',img2:d.img2||'',carta:d.carta||'',carta2:d.carta2||'',cmdTxt:d.cmdTxt||'',cmd2Txt:d.cmd2Txt||'',cmdTipo:d.cmdTipo||'',cmd2Tipo:d.cmd2Tipo||'',cmdCoste:d.cmdCoste||'',cmd2Coste:d.cmd2Coste||''}:null;
+const estDeck=d=>d&&d.analysis?Math.max(d.analysis.est||2,(d.analysis.combos||[]).length?4:0):'';
+const deckInfo=d=>d?{id:d.id,nombre:d.name,cmd:d.cmd[0]||'',cmd2:d.cmd[1]||'',bracket:d.bracket||'',est:estDeck(d),gc:d.analysis?d.analysis.gc.length:'',combos:d.analysis?(d.analysis.combos||[]):[],img:d.img||'',img2:d.img2||'',carta:d.carta||'',carta2:d.carta2||'',cmdTxt:d.cmdTxt||'',cmd2Txt:d.cmd2Txt||'',cmdTipo:d.cmdTipo||'',cmd2Tipo:d.cmd2Tipo||'',cmdCoste:d.cmdCoste||'',cmd2Coste:d.cmd2Coste||''}:null;
 const LOGROS={primera:'🏆 Primera victoria',uno:'❤️ Ganar a 1 vida',doble:'💀💀 Eliminar a dos en un turno',cmd21:'🛡️ Eliminar con 21 de comandante',diez:'🎲 Jugar 10 partidas',cinco:'👑 Ganar 5 partidas',larga:'⏳ Ganar una partida de más de 1 hora'};
 function eliminacionesMias(){
   const vida={},dmg={},ven={},res=[];
@@ -509,12 +535,12 @@ function eliminacionesMias(){
   return res;
 }
 function recordStats(){
-  if(!S||S.fase!=='fin'||!pid||!S.j[pid]||!S.inicio||esInvitados()||esCentral())return;
+  if(spectator||!S||S.fase!=='fin'||!pid||!S.j[pid]||!S.inicio||esInvitados()||esCentral())return;
   const key='mz_rec_'+code+'_'+S.inicio;if(ls.get(key))return;ls.set(key,'1');
   const w=alive(S)[0],me=S.j[pid],cmd=me.mazo?.cmd||'Sin comandante',gane=w===pid;
   stats.partidas=(stats.partidas||0)+1;if(gane)stats.victorias=(stats.victorias||0)+1;
   stats.porComandante=stats.porComandante||{};
-  const ck=encodeURIComponent(cmd);const e=stats.porComandante[ck]=stats.porComandante[ck]||{partidas:0,victorias:0};
+  const ck=fbKey(cmd);const e=stats.porComandante[ck]=stats.porComandante[ck]||{partidas:0,victorias:0};
   e.partidas++;if(gane)e.victorias++;
   // historial del grupo
   stats.historial=Array.isArray(stats.historial)?stats.historial:[];
@@ -523,11 +549,11 @@ function recordStats(){
   stats.historial=stats.historial.slice(0,50);
   // estadísticas por mazo y contra comandantes rivales
   stats.porMazo=stats.porMazo||{};
-  const mk=encodeURIComponent(me.mazo?.id||me.mazo?.nombre||cmd);
+  const mk=fbKey(me.mazo?.id||me.mazo?.nombre||cmd);
   const pm=stats.porMazo[mk]=stats.porMazo[mk]||{nombre:me.mazo?.nombre||cmd,partidas:0,victorias:0,vs:{}};
   pm.nombre=me.mazo?.nombre||cmd;pm.partidas++;if(gane)pm.victorias++;
   for(const i of order(S)){if(i===pid)continue;const rc=S.j[i].mazo?.cmd;if(!rc)continue;
-    const v=pm.vs[encodeURIComponent(rc)]=pm.vs[encodeURIComponent(rc)]||{partidas:0,victorias:0};v.partidas++;if(gane)v.victorias++}
+    const v=pm.vs[fbKey(rc)]=pm.vs[fbKey(rc)]||{partidas:0,victorias:0};v.partidas++;if(gane)v.victorias++}
   // logros
   stats.logros=stats.logros||{};
   const dar=id=>{if(!stats.logros[id]){stats.logros[id]=Date.now();setTimeout(()=>toast('Logro desbloqueado: '+LOGROS[id]),600)}};
@@ -566,7 +592,7 @@ async function fetchCmd(nombre){
 }
 function openSearch(){
   sheet={k:'search'};
-  if(S&&S.fase==='juego'&&!S.pausa){searchPaused=true;pause()}else searchPaused=false;
+  if(!spectator&&S&&S.fase==='juego'&&!S.pausa){searchPaused=true;pause()}else searchPaused=false;
   render();
 }
 function closeSheet(){
@@ -603,6 +629,7 @@ function home(){
   <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">🃏 Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">📊 Estadísticas</button><button class="g" data-a="search">🔎 Cartas</button></div></div>`}
   ${inv?'':`<div class="card"><h2>Cuenta de Google (opcional)</h2>
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
+  :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>`
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
 </div>`}
@@ -611,7 +638,7 @@ function home(){
 const link=()=>location.origin+location.pathname+'?m='+code+(DB?'&db='+encodeURIComponent(DB):'');
 function lobby(){
   const o=order(S),me=S.j[pid];
-  if(spectator&&!me)return central();
+  if(spectator)return central();
   if(!me)return home()+claim();
   const opt=(k,v,t)=>`<div class="st"><span class="g">${t}</span><button data-a="cfg" data-v="${k}:-1">−</button><b>${S.cfg[k]}</b><button data-a="cfg" data-v="${k}:1">+</button></div>`;
   const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
@@ -631,12 +658,12 @@ function lobby(){
   <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>Sortear quién empieza y jugar</button>`;
 }
 function rule0(){
-  const o=order(S),bs=o.map(i=>+(S.j[i].mazo?.bracket||S.j[i].mazo?.est||0)).filter(Boolean);
+  const o=order(S),ef=m=>Math.max(+(m?.bracket||0),+((m?.combos||[]).length?Math.max(m?.est||0,4):(m?.est||0))),bs=o.map(i=>ef(S.j[i].mazo)).filter(Boolean);
   const diff=bs.length>1?Math.max(...bs)-Math.min(...bs):0;
-  return`<div class="card"><h2>🤝 Regla cero</h2>${o.map(i=>{const m=S.j[i].mazo;return`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px"><b>${esc(S.j[i].n)}</b>${m?` · ${esc(m.cmd||m.nombre)}${m.cmd2?' + '+esc(m.cmd2):''}`:' · sin mazo elegido'}</span><span class="badge">${m&&(m.bracket||m.est)?'Bracket '+(m.bracket||m.est):'?'}</span></div>`}).join('')}
+  return`<div class="card"><h2>🤝 Regla cero</h2>${o.map(i=>{const m=S.j[i].mazo;return`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px"><b>${esc(S.j[i].n)}</b>${m?` · ${esc(m.cmd||m.nombre)}${m.cmd2?' + '+esc(m.cmd2):''}`:' · sin mazo elegido'}</span><span class="badge">${m&&ef(m)?'Bracket '+ef(m):'?'}</span></div>`}).join('')}
   ${diff>=2?`<div class="warn">⚠️ Hay ${diff} brackets de diferencia entre mazos. Habladlo antes de empezar: puede salir una partida muy desigual.</div>`:''}
   ${bs.length?`<p class="small">🎚️ Bracket sugerido para esta mesa: <b>B${bs.slice().sort((a,b)=>a-b)[Math.floor(bs.length/2)]}</b> (mediana de los mazos elegidos).</p>`:''}
-  ${o.filter(i=>(S.j[i].mazo?.combos||[]).length).map(i=>`<div class="warn">⚠️ ${esc(S.j[i].n)} lleva combo de 2 cartas conocido: ${esc((S.j[i].mazo.combos||[]).join(' · '))}. En B3 eso no está permitido: comentadlo en regla cero.</div>`).join('')}
+  ${o.filter(i=>(S.j[i].mazo?.combos||[]).length).map(i=>`<div class="warn">⚠️ ${esc(S.j[i].n)} lleva combo de 2 cartas conocido: ${esc((S.j[i].mazo.combos||[]).join(' · '))}. Un combo de 2 cartas no cabe en B2 ni en B3: ese mazo es como mínimo B4. Comentadlo en regla cero.</div>`).join('')}
   <p class="small">Bracket orientativo: lo declara cada jugador y la app lo contrasta contando Game Changers.</p></div>`;
 }
 function claim(){
@@ -654,7 +681,7 @@ function tags(p,i){
   const mx=Math.max(0,...Object.values(p.dmg));if(mx)t.push('🛡️'+mx+'/21');
   return t.map(x=>`<span>${x}</span>`).join('');
 }
-function tile(i,mine){
+function tile(i,mine,readonly){
   const p=S.j[i],w=why(p);
   const mz=!esInvitados()&&p.mazo&&p.mazo.cmd?p.mazo:null;
   const arte=mz&&mz.img?mz.img:'',arte2=mz&&mz.cmd2&&mz.img2?mz.img2:'';
@@ -664,7 +691,7 @@ function tile(i,mine){
     :`background-image:linear-gradient(180deg,#0a0818b8,#0a081855 45%,#0a0818cc),url('${esc(arte)}');background-size:100% 100%,cover;background-position:center,center 22%;`):'';
   const av=mz?`<button class="cmdav" data-a="cmdcard" data-v="${esc(i)}" aria-label="Ver carta de ${esc(mz.cmd)}${mz.cmd2?' y '+esc(mz.cmd2):''}">${[[mz.cmd,mz.img],[mz.cmd2,mz.img2]].filter(x=>x[0]).map(x=>x[1]?`<img src="${esc(x[1])}" alt="${esc(x[0])}">`:`<span class="ph">🃏</span>`).join('')}</button>`:'';
   const head=`<div class="nm">${esc(p.n)}${mine&&esCentral()?' 🎮':''}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
-  if(!mine)return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]};${fondo}" data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}">${head}<div class="life">${p.vida}</div>${clk}<div class="tags">${tags(p,i)}</div></div>`;
+  if(!mine)return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]};${fondo}"${readonly?'':` data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}"`}>${head}<div class="life">${p.vida}</div>${clk}<div class="tags">${tags(p,i)}</div></div>`;
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]};${fondo}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
 }
@@ -673,11 +700,11 @@ function central(){
   return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${S.respuesta?' · ✋ ¡'+esc(name(S.respuesta.por))+' responde!':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
   ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
-  :`<div id="grid">${o.map(i=>tile(i)).join('')}</div>`}
+  :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
 function game(){
-  if(spectator&&!S.j[pid])return central();
+  if(spectator)return central();
   const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
   const mine=S.turno.pid===pid;
   return`${esCentral()?`<div class="focusbar"><span class="badge">🖥️ Controlas a</span>${order(S).map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''}>${esc(S.j[i].n)}</button>`).join('')}</div>`:''}
@@ -700,7 +727,7 @@ const cmdSources=not=>order(S).filter(i=>i!==not).flatMap(i=>S.j[i].par?[[i,S.j[
 const amountUI=()=>`<div class="amt"><button data-a="amt" data-v="-5">−5</button><button data-a="amt" data-v="-1">−</button><b>${amount}</b><button data-a="amt" data-v="1">+</button><button data-a="amt" data-v="5">+5</button></div>`;
 function sheetHTML(){
   const k=sheet.k,t=sheet.t,p=t&&S?S.j[t]:null;
-  if(k==='player'&&p)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
+  if(k==='player'&&p&&!spectator)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
     <h2>🛡️ Daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
     ${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
@@ -743,15 +770,15 @@ function sheetHTML(){
     ${S.cfg.noche?`<button style="width:100%;margin-top:8px" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Ver clasificación de la noche</button>`:''}`}
   if(k==='decks')return`<h2>🃏 Mis mazos</h2>
     ${decks.length?decks.map(d=>`<div class="deck">${d.img?`<img class="cmd" src="${esc(d.img)}" alt="">`:''}
-      <b>${esc(d.name)}</b> ${d.bracket?`<span class="badge">Bracket declarado ${esc(d.bracket)}</span>`:''} ${d.analysis?`<span class="badge">Estimado B${d.analysis.est}</span>`:''}
+      <b>${esc(d.name)}</b> ${d.bracket?`<span class="badge">Bracket declarado ${esc(d.bracket)}</span>`:''} ${d.analysis?`<span class="badge">Estimado B${estDeck(d)}</span>`:''}
       <div class="small">Comandante: ${esc(d.cmd.join(' + ')||'sin marcar')}${d.analysis?` · ${d.analysis.total} cartas · ${d.analysis.gc.length} Game Changers${d.analysis.fast.length?' · ⚠️ maná rápido: '+esc(d.analysis.fast.join(', ')):''}${d.analysis.extra.length?' · turnos extra: '+esc(d.analysis.extra.join(', ')):''}`:' · sin analizar'}</div>
       ${d.analysis&&d.analysis.gc.length?`<div class="small">Game Changers: ${esc(d.analysis.gc.join(', '))}</div>`:''}
-      ${d.analysis&&(d.analysis.combos||[]).length?`<div class="small">⚠️ Combos de 2 cartas: ${esc(d.analysis.combos.join(' · '))}</div>`:''}
+      ${d.analysis&&(d.analysis.combos||[]).length?`<div class="small">⚠️ Combos de 2 cartas: ${esc(d.analysis.combos.join(' · '))} · como mínimo B4</div>`:''}
       ${d.analysis&&d.analysis.missing.length?`<div class="small">⚠️ No encontradas en Scryfall: ${esc(d.analysis.missing.slice(0,8).join(', '))}</div>`:''}
       <div class="row" style="margin-top:6px"><button data-a="seldeck" data-v="${esc(d.id)}" class="${d.id===selDeck?'on':''}">${d.id===selDeck?'✓ Elegido':'Elegir'}</button><button data-a="editdeck" data-v="${esc(d.id)}">Editar</button><button data-a="analyzedeck" data-v="${esc(d.id)}">Analizar bracket</button><button class="r" data-a="deldeck" data-v="${esc(d.id)}">Borrar</button></div></div>`).join('')
     :'<p class="small">Aún no tienes mazos. Importa el primero pegando la lista de Moxfield.</p>'}
     <button class="p" style="width:100%" data-a="editdeck" data-v="">＋ Importar mazo de Moxfield</button>
-    <p class="small">El bracket estimado es orientativo: cuenta Game Changers, maná rápido permanente y turnos extra según las reglas de diciembre de 2026 (B3: hasta 3 Game Changers, ninguno de maná rápido y máximo 1 turno extra; B4: hasta 6 y máximo 3 de maná rápido). La intención del mazo también cuenta.</p>`;
+    <p class="small">El bracket estimado es orientativo: cuenta Game Changers, maná rápido permanente y turnos extra según las reglas de diciembre de 2026 (B3: hasta 3 Game Changers, ninguno de maná rápido, máximo 1 turno extra y sin combos de 2 cartas; con combo de 2, como mínimo B4). La intención del mazo también cuenta.</p>`;
   if(k==='deckedit'){const d=editDeck||{name:'',list:'',cmd:[],bracket:''};const names=[...new Set(parseList(d.list).map(c=>c.name))];
     const opts=sel=>`<option value="">— elegir —</option>`+names.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
     return`<h2>${d.id?'Editar mazo':'Importar mazo'}</h2>
@@ -798,7 +825,7 @@ function sheetHTML(){
   if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
 }
-let qrFor='';
+let qrFor='',lastFase=null;
 function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','nightcode','nightview','nightlink','addname','adddeck','podnames']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
@@ -807,6 +834,9 @@ function render(){
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
+  const faseAhora=S?S.fase:null;
+  if(faseAhora==='juego'&&lastFase!=='juego')window.scrollTo(0,0);
+  lastFase=faseAhora;
   const q=$('#qr');
   if(q){const l=link();
     if(window.QRCode){new QRCode(q,{text:l,width:220,height:220,correctLevel:QRCode.CorrectLevel.L})}
@@ -827,6 +857,7 @@ function watch(){
 }
 async function create(){
   const n=myName();if(!n)return;
+  if(!guest)await waitAuth(2500);
   const noche=($('#nightcode')?.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   try{await connect();
     if(noche)await ensureNight(noche);
@@ -839,6 +870,7 @@ async function create(){
 }
 async function join(){
   const n=myName();if(!n)return;
+  await waitAuth(2500);
   try{await connect();const v=await store.get(code);
     if(!v){toast('No existe esa mesa');return}
     if(v.cfg&&v.cfg.central){toast('🖥️ Esa mesa se juega desde un solo teléfono central');spectator=true;watch();return}
@@ -1053,7 +1085,7 @@ const ACT={
   },
   roulette:()=>{if(spin)return;const pool=alive(S).filter(i=>i!==pid);if(!pool.length)return;const a=pool[crypto.getRandomValues(new Uint32Array(1))[0]%pool.length];store.tx(s=>{addLog(s,{tipo:'ruleta',a,pool})})},
   signin:()=>signIn(),
-  signout:()=>{firebase.auth().signOut();user=null;render()},
+  signout:async()=>{await initAuth();if(window.firebase&&firebase.apps.length)await firebase.auth().signOut();user=null;render()},
   seldeck:v=>{selDeck=v;ls.set('mz_selDeck',v);render()},
   lobbydeck:v=>{selDeck=v;ls.set('mz_selDeck',v);store.tx(s=>{if(s.j[pid])s.j[pid].mazo=deckInfo(deckById(v))})},
   editdeck:v=>{editDeck=v?JSON.parse(JSON.stringify(deckById(v))):{name:'',list:'',cmd:[],bracket:''};sheet={k:'deckedit'};render()},
@@ -1073,7 +1105,7 @@ const ACT={
     sheet={k:'decks'};render();
   },
   analyzedeck:async v=>{const d=deckById(v);if(!d)return;toast('Analizando con Scryfall…');
-    try{await analyzeDeck(d);saveDecks();toast('Bracket estimado: B'+d.analysis.est+' (orientativo)')}catch(e){toast('No se pudo analizar: '+e.message)}render()},
+    try{await analyzeDeck(d);saveDecks();toast('Bracket estimado: B'+estDeck(d)+' (orientativo)')}catch(e){toast('No se pudo analizar: '+e.message)}render()},
   deldeck:v=>{if(confirm('¿Borrar este mazo?')){decks=decks.filter(d=>d.id!==v);if(selDeck===v){selDeck='';ls.set('mz_selDeck','')}saveDecks();render()}},
   search:()=>openSearch(),
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
@@ -1138,7 +1170,14 @@ const ACT={
           lines.push((c.quantity||1)+' '+nombre);if(b==='commanders')cmds.push(nombre)}}
       if(!lines.length)throw new Error('respuesta sin cartas');
       editDeck.name=$('#deckname').value||j.name||'';editDeck.list=lines.join('\n');editDeck.cmd=cmds.slice(0,2);
-      render();toast('Mazo traído de Moxfield ✓');
+      editDeck.bracket=$('#deckbracket')?.value||editDeck.bracket||'';
+      render();
+      /* render() restaura los valores anteriores de los campos: se reaplica lo importado */
+      const dl=$('#decklist');if(dl)dl.value=editDeck.list;
+      const dn=$('#deckname');if(dn)dn.value=editDeck.name;
+      const c1=$('#cmd1');if(c1&&editDeck.cmd[0])c1.value=editDeck.cmd[0];
+      const c2=$('#cmd2');if(c2&&editDeck.cmd[1])c2.value=editDeck.cmd[1];
+      toast('Mazo traído de Moxfield ✓');
     }catch(e){
       if(msg)msg.textContent='Moxfield bloquea la lectura automática desde el navegador ('+e.message+'). Pega la lista abajo: en Moxfield, Export → Text, copiar y pegar aquí. Es la vía segura.';
     }
@@ -1153,7 +1192,13 @@ function openAttack(t){
 document.addEventListener('click',e=>{
   if($('#big').style.display==='flex'&&!spin&&e.target.closest('#big')){$('#big').style.display='none';return}
   if(e.target===$('#sheet')){closeSheet();return}
-  const el=e.target.closest('[data-a]');if(el&&!el.disabled)ACT[el.dataset.a]?.(el.dataset.v);
+  const el=e.target.closest('[data-a]');
+  if(el&&!el.disabled){
+    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','mute','search','dosearch','sheet'];
+    if(spectator&&S&&!lectura.includes(el.dataset.a))return;
+    if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0'].includes(el.dataset.v))return;
+    ACT[el.dataset.a]?.(el.dataset.v);
+  }
 });
 let hold=null,drag=false;
 function stopHold(tap){if(!hold)return;clearTimeout(hold.t);clearInterval(hold.i);if(tap&&!hold.long)bump(pid,'vida',hold.d);hold=null}
@@ -1195,9 +1240,10 @@ setInterval(()=>{
 
 (async()=>{
   if(params.get('db')&&validDb(params.get('db')))ls.set('db',DB);
+  initAuth();
   if(code){pid=who().get('pid_'+code);
-    try{await connect();watch();if(pid)return}catch(e){if(pid)toast('Sin conexión con la base de datos')}}
-  render();initAuth().then(()=>render());
+    try{await connect();watch()}catch(e){if(pid)toast('Sin conexión con la base de datos')}}
+  render();
   const nc=(params.get('noche')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   if(nc&&!code)openNight(nc);
 })();
