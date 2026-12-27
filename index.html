@@ -114,6 +114,15 @@ code{word-break:break-all;color:var(--oro2)}
 .mullhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mullhead .nm{font-size:21px;flex:1;min-width:120px}
 .mullcount{display:flex;align-items:center;gap:10px;margin:12px 0}.mullcount .n{font-size:52px;font-weight:900;min-width:76px;text-align:center;font-variant-numeric:tabular-nums}.mullcount button{width:64px;height:64px;min-height:64px;padding:0;font-size:34px}
 .listobtn{width:100%;min-height:60px;font-size:19px}.primeroBig{font-size:30px;font-weight:900;text-align:center;color:var(--oro2);margin:8px 0}
+.dadomodos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0}.dadomodos button{font-size:14.5px;line-height:1.3;padding:12px 4px;min-height:56px}
+.dadores{margin-top:10px;text-align:left}.dadoronda{font-weight:800;color:var(--oro2);margin:8px 0 4px}
+.dadofila{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:10px;font-size:16px}.dadofila.gana{background:#e8c46833;outline:2px solid var(--oro)}
+.dadofila .d20{margin-left:auto;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.dadoanim{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:580px;margin-top:14px}
+.dadoanim .dj{width:118px;padding:12px 6px;border-radius:18px;color:#fff}
+.dadoanim .dn{font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dadoanim .dv{font-size:56px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.dadoanim .dj.gana{outline:4px solid var(--oro);box-shadow:0 0 34px #e8c46888}
 .quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{flex:1 1 18%;font-size:19px;padding:11px 4px}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -204,7 +213,14 @@ function norm(s){
   /* Fase de mulligans: quién empieza y último sorteo (para animarlo en
      todos los móviles). Mesas antiguas no lo traen: se valida y listo. */
   if(!s.primero||!s.j[s.primero])delete s.primero;
-  if(s.sorteo&&typeof s.sorteo==='object'&&s.j[s.sorteo.a])s.sorteo={id:String(s.sorteo.id||''),a:s.sorteo.a,por:s.sorteo.por||'',t:+s.sorteo.t||0};else delete s.sorteo;
+  if(s.sorteo&&typeof s.sorteo==='object'&&s.j[s.sorteo.a]){
+    const rondas=(Array.isArray(s.sorteo.tiradas)?s.sorteo.tiradas:Object.values(s.sorteo.tiradas||{}))
+      .map(r=>{const o={};for(const[k,v]of Object.entries(r&&typeof r==='object'?r:{}))if(s.j[k]&&+v>=1&&+v<=20)o[k]=Math.round(+v);return o})
+      .filter(r=>Object.keys(r).length);
+    s.sorteo={id:String(s.sorteo.id||''),a:s.sorteo.a,por:s.sorteo.por||'',t:+s.sorteo.t||0,
+      modo:['alto','bajo','cerca10'].includes(s.sorteo.modo)?s.sorteo.modo:'alto',tiradas:rondas};
+  }else delete s.sorteo;
+  if(!['alto','bajo','cerca10'].includes(s.dadoModo))s.dadoModo='alto';
   if(s.cfg.host&&!s.j[s.cfg.host])delete s.cfg.host;
   /* Pila de respuestas: Firebase puede devolver el array como objeto {0:…}.
      Se mantiene s.respuesta (la de arriba) por compatibilidad. */
@@ -335,10 +351,25 @@ function marcarListo(t){if(spectator||!S||S.fase!=='mulligans'||!S.j[t]||(!esCen
   store.tx(s=>{if(s.fase!=='mulligans'||!s.j[t])return false;s.j[t].listo=!s.j[t].listo})}
 function todosListos(){if(spectator||!S||S.fase!=='mulligans'||!esCentral())return;
   store.tx(s=>{if(s.fase!=='mulligans')return false;for(const p of Object.values(s.j))p.listo=true})}
+/* Quién empieza con d20: el anfitrión elige modo (más alto, más bajo o
+   más cerca del 10) o lo elige a mano. Cada jugador tira su d20; si hay
+   empate, re-tiran solo los empatados hasta que quede uno. Las rondas
+   viajan en s.sorteo para animarlas igual en todos los móviles. */
+const DADO_MODOS={alto:'🎲 d20 más alto',bajo:'🎲 d20 más bajo',cerca10:'🎯 Más cerca del 10'};
+const d20=()=>{let x;do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=4294967280);return x%20+1};
+function ganadoresDado(modo,ronda){const ids=Object.keys(ronda);if(!ids.length)return[];
+  const punt=i=>modo==='bajo'?-ronda[i]:modo==='cerca10'?-Math.abs(ronda[i]-10):ronda[i];
+  const max=Math.max(...ids.map(punt));return ids.filter(i=>punt(i)===max)}
+function tirarD20(s,modo){let quedan=order(s);const tiradas=[];
+  for(let n=0;n<25&&quedan.length>1;n++){const ronda={};for(const i of quedan)ronda[i]=d20();tiradas.push(ronda);quedan=ganadoresDado(modo,ronda)}
+  return{ganador:quedan[0],tiradas}}
+function elegirModoDado(modo){if(spectator||!S||S.fase!=='mulligans'||!esAnfitrion()||!DADO_MODOS[modo])return;
+  store.tx(s=>{if(s.fase!=='mulligans')return false;s.dadoModo=modo})}
 function sortearPrimero(){if(spectator||!S||S.fase!=='mulligans'||!esAnfitrion())return;
-  store.tx(s=>{if(s.fase!=='mulligans')return false;const o=order(s);if(o.length<2)return false;
-    const a=o[crypto.getRandomValues(new Uint32Array(1))[0]%o.length];
-    s.primero=a;s.sorteo={id:uid()+store.now().toString(36),a,por:pid||'',t:store.now()}})}
+  store.tx(s=>{if(s.fase!=='mulligans')return false;if(order(s).length<2)return false;
+    const modo=DADO_MODOS[s.dadoModo]?s.dadoModo:'alto';
+    const{ganador,tiradas}=tirarD20(s,modo);
+    s.primero=ganador;s.sorteo={id:uid()+store.now().toString(36),a:ganador,por:pid||'',t:store.now(),modo,tiradas}})}
 function elegirPrimero(t){if(spectator||!S||S.fase!=='mulligans'||!S.j[t]||!esAnfitrion())return;
   store.tx(s=>{if(s.fase!=='mulligans'||!s.j[t])return false;s.primero=t;delete s.sorteo})}
 function jugar(forzar){if(spectator||!S||S.fase!=='mulligans')return;
@@ -347,7 +378,7 @@ function jugar(forzar){if(spectator||!S||S.fase!=='mulligans')return;
     if(s.fase!=='mulligans'||Object.keys(s.j).length<2)return false;
     const o=order(s),todos=o.every(i=>s.j[i].listo);
     if(!forzar&&(!todos||!s.primero||!s.j[s.primero]))return false;
-    const first=s.primero&&s.j[s.primero]?s.primero:o[crypto.getRandomValues(new Uint32Array(1))[0]%o.length];
+    const first=s.primero&&s.j[s.primero]?s.primero:tirarD20(s,DADO_MODOS[s.dadoModo]?s.dadoModo:'alto').ganador;
     for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.min*60000;p.usado=0;p.extras=0;p.listo=false}
     s.respuestas=[];delete s.respuesta;delete s.reaccion;s.votos={mvp:{},villano:{}};
     s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
@@ -523,15 +554,28 @@ function mostrarReaccion(r){
   navigator.vibrate&&navigator.vibrate(70);
 }
 function animSorteo(sor){
-  const pool=order(S);if(!pool.length||!S.j[sor.a])return;
-  const box=$('#big');if(!box)return;spin=true;box.style.display='flex';let k=0,total=16;
-  while(pool[total%pool.length]!==sor.a)total++;
-  (function step(){
-    const i=pool[k%pool.length];
-    box.innerHTML=`<div style="font-size:70px">🎲</div><div style="color:#fff;background:${COL[S.j[i].c]||COL[7]};border-radius:24px;padding:22px 34px">${esc(S.j[i].n)}</div><p style="font-size:19px;color:var(--oro2)">${k>=total?'¡Empieza '+esc(S.j[sor.a].n)+'!':'Sorteando quién empieza…'}</p>`;
-    tone(500+k*25,.05,0,'square',.1);
-    if(k++<total)setTimeout(step,60+k*k*.6);
-    else{box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕ Cerrar</button>');SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
+  const box=$('#big');if(!box||!S.j[sor.a])return;
+  const rondas=(sor.tiradas&&sor.tiradas.length)?sor.tiradas:[{[sor.a]:20}];
+  spin=true;box.style.display='flex';
+  let ronda=0;
+  const titulo=()=>ronda>0?'⚖️ Empate · desempate':'🎲 Quién empieza · '+(DADO_MODOS[sor.modo]||DADO_MODOS.alto).replace(/^[\u{1F3B2}\u{1F3AF}] /u,'');
+  function pinta(vals,final){
+    const ids=order(S).filter(i=>rondas[ronda][i]!=null);
+    const gana=final?ganadoresDado(sor.modo,rondas[ronda]):[];
+    box.innerHTML=`<div style="font-size:26px;color:var(--oro2)">${titulo()}</div>
+    <div class="dadoanim">${ids.map(i=>`<div class="dj ${gana.includes(i)?'gana':''}" style="background:${COL[S.j[i].c]||COL[7]}"><div class="dn">${esc(S.j[i].n)}</div><div class="dv">${vals[i]}</div></div>`).join('')}</div>
+    <p style="font-size:20px;color:var(--oro2)">${final?(ronda<rondas.length-1?'⚖️ Empate entre '+gana.map(i=>esc(S.j[i].n)).join(' y ')+' · re-tiran solo ellos…':'👑 ¡Empieza '+esc(S.j[sor.a].n)+'!'):'Tirando el d20…'}</p>`;
+  }
+  (function tira(){
+    let k=0;const total=14;
+    (function step(){
+      const vals={};for(const i of Object.keys(rondas[ronda]))vals[i]=1+Math.floor(Math.random()*20);
+      pinta(vals,false);tone(420+k*30,.05,0,'square',.08);
+      if(k++<total)setTimeout(step,55+k*k*.55);
+      else{pinta(rondas[ronda],true);SND.dado();
+        if(ronda<rondas.length-1){ronda++;setTimeout(tira,1600)}
+        else{SND.teToca();spin=false;box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕ Cerrar</button>');setTimeout(()=>{if(!spin)box.style.display='none'},4000)}}
+    })();
   })();
 }
 function effects(){
@@ -920,6 +964,15 @@ function tile(i,mine,readonly){
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]};${fondo}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
 }
+function dadoResultadosHTML(){
+  const sor=S.sorteo;if(!sor||!sor.tiradas||!sor.tiradas.length)return'';
+  const o=order(S);
+  return`<div class="dadores"><div class="dadoronda">${DADO_MODOS[sor.modo]||DADO_MODOS.alto}</div>${sor.tiradas.map((r,n)=>{
+    const gana=ganadoresDado(sor.modo,r);
+    return`${sor.tiradas.length>1?`<div class="dadoronda">${n===0?'Tirada':'⚖️ Desempate'+(n>1?' '+n:'')+' · re-tiran los empatados'}</div>`:''}`+
+    o.filter(i=>r[i]!=null).map(i=>`<div class="dadofila ${gana.includes(i)?'gana':''}"><span style="width:14px;height:14px;border-radius:4px;background:${COL[S.j[i].c]||COL[7]};flex:none"></span><span>${esc(S.j[i].n)}${sor.a===i&&n===sor.tiradas.length-1?' 👑':''}</span><span class="d20">🎲 ${r[i]}</span></div>`).join('');
+  }).join('')}</div>`;
+}
 function mulligans(){
   if(spectator)return central();
   const o=order(S),me=S.j[pid];
@@ -930,9 +983,11 @@ function mulligans(){
   return`<div class="card"><h2 style="margin-top:0">🃏 Mulligans</h2>
   <p class="small">${esCentral()?'Marca los mulligans de cada jugador, elige quién empieza y dale a «¡A jugar!».':'Marca tus mulligans, dale a «Estoy listo» cuando tengas tu mano y espera a que todos estén listos.'}${localMode?' 📴 Partida local sin conexión.':''}</p>
   ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza ${esc(S.j[S.primero].n)}</div>`:'<p class="s">Aún no se ha elegido quién empieza</p>'}
-  ${esAnfitrion()?`<button class="p" style="width:100%" data-a="sortearprimero">🎲 Sortear quién empieza</button>
-  <p class="small" style="text-align:center;margin-top:6px">O toca «👑 Empieza» en un jugador para elegirlo a mano.</p>`
-  :`<p class="small" style="text-align:center">🎲 El sorteo de quién empieza lo hace el anfitrión${hostId(S)?' ('+esc(name(hostId(S)))+')':''}.</p>`}
+  ${esAnfitrion()?`<p class="small" style="margin:10px 0 0">Quién empieza: elige el modo y tira el d20, o elígelo a mano tocando «👑 Empieza» en un jugador.</p>
+  <div class="dadomodos">${Object.entries(DADO_MODOS).map(([m,txt])=>`<button data-a="dadomodo" data-v="${m}" class="${(S.dadoModo||'alto')===m?'on':''}">${txt}</button>`).join('')}</div>
+  <button class="p" style="width:100%" data-a="sortearprimero">🎲 ${S.sorteo?'Volver a tirar':'Tirar'} el d20 · ${(DADO_MODOS[S.dadoModo]||DADO_MODOS.alto).replace(/^[🎲🎯] /,'')}</button>`
+  :`<p class="small" style="text-align:center">🎲 Quién empieza lo decide el anfitrión${hostId(S)?' ('+esc(name(hostId(S)))+')':''} tirando el d20 (${(DADO_MODOS[S.dadoModo]||DADO_MODOS.alto).replace(/^[🎲🎯] /,'')}) o a mano.</p>`}
+  ${dadoResultadosHTML()}
   </div>
   ${o.map(i=>{const p=S.j[i],mio=i===pid,puedo=esCentral()||mio;
     return`<div class="card mullcard ${S.primero===i?'primero':''}" style="--c:${COL[p.c]||COL[7]}">
@@ -949,7 +1004,7 @@ function mulligans(){
   ${faltan.length?`<p class="small">Esperando a: ${faltan.map(esc).join(' · ')}</p>`:''}
   ${esCentral()?'<button style="width:100%;margin-bottom:8px" data-a="listotodos">✅ Marcar todos listos</button>':''}
   <button class="rematchbtn p" data-a="jugar" ${puedeJugar?'':'disabled'}>⚔️ ¡A jugar!</button>
-  ${!puedeJugar&&esAnfitrion()?`<button style="width:100%;margin-top:8px" data-a="forzarjugar">⏩ Forzar y jugar${!S.primero?' (sortea quién empieza)':''}</button>`:''}
+  ${!puedeJugar&&esAnfitrion()?`<button style="width:100%;margin-top:8px" data-a="forzarjugar">⏩ Forzar y jugar${!S.primero?' (tira el d20: '+(DADO_MODOS[S.dadoModo]||DADO_MODOS.alto).replace(/^[🎲🎯] /,'')+')':''}</button>`:''}
   ${!puedeJugar&&!esAnfitrion()?'<p class="small" style="text-align:center;margin-top:8px">Cuando todos estén listos y haya quién empiece, se podrá jugar. El anfitrión puede forzar el inicio.</p>':''}
   <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
   <button style="width:100%;margin-top:10px" data-a="volversala">🪑 Volver a la sala</button>
@@ -963,6 +1018,7 @@ function central(){
   :S.fase==='mulligans'?`<div class="card"><h2>🃏 Mulligans</h2>
     ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza ${esc(S.j[S.primero].n)}</div>`:'<p class="s">Eligiendo quién empieza…</p>'}
     ${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''} · 🃏 ${S.j[i].mull||0} mulligan${S.j[i].mull===1?'':'s'} · ${S.j[i].listo?'✅ Listo':'⏳ Esperando'}${S.primero===i?' · 👑 Empieza':''}</div>`).join('')}
+    ${dadoResultadosHTML()}
     <p class="small" style="text-align:center;margin-top:8px">${o.filter(i=>S.j[i].listo).length}/${o.length} listos</p></div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
@@ -1360,10 +1416,11 @@ const ACT={
   listo:v=>marcarListo(v),
   listotodos:()=>todosListos(),
   sortearprimero:()=>sortearPrimero(),
+  dadomodo:v=>elegirModoDado(v),
   elegirprimero:v=>elegirPrimero(v),
   jugar:()=>jugar(false),
   forzarjugar:()=>{const faltan=order(S).filter(i=>!S.j[i].listo).map(i=>name(i));
-    const msg='¿Forzar el inicio?'+(faltan.length?' Aún no están listos: '+faltan.join(', ')+'.':'')+(!S.primero?' Se sorteará quién empieza.':'');
+    const msg='¿Forzar el inicio?'+(faltan.length?' Aún no están listos: '+faltan.join(', ')+'.':'')+(!S.primero?' Se tirará el d20 para ver quién empieza.':'');
     if(confirm(msg))jugar(true)},
   volversala:()=>{if(S&&(S.fase==='juego'||S.fase==='fin')&&!confirm('¿Terminar y volver a la sala?'))return;sheet=null;volverSala()},
   force:()=>{if(confirm('¿Pasar el turno de otro jugador?')){sheet=null;pass();render()}},
