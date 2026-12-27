@@ -104,12 +104,19 @@ code{word-break:break-all;color:var(--oro2)}
 .temas .sw{display:block;height:14px;border-radius:7px;margin-bottom:5px;border:1px solid #ffffff55}
 .pod{border:1px solid var(--borde);background:#ffffff0d;border-radius:16px;padding:12px;margin:9px 0}
 .focusbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.focusbar button{padding:10px 13px;min-height:48px}
+.reacbar{display:flex;gap:6px;justify-content:space-between;margin-top:10px}.reacbar button{flex:1;font-size:24px;padding:9px 2px;min-height:52px}
+#reaccion{position:fixed;inset:0;z-index:66;display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;text-align:center}
+#reaccion .emo{font-size:150px;line-height:1;filter:drop-shadow(0 16px 34px #000c);animation:reacpop 2.2s ease forwards}
+#reaccion .quien{margin-top:8px;background:#000c;border:2px solid var(--oro);color:#fff;border-radius:999px;padding:8px 20px;font-size:21px;font-weight:900;animation:reacpop 2.2s ease forwards}
+@keyframes reacpop{0%{transform:scale(.2) rotate(-14deg);opacity:0}18%{transform:scale(1.18) rotate(5deg);opacity:1}32%{transform:scale(1)}75%{transform:translateY(-26px) scale(1.02);opacity:1}100%{transform:translateY(-90px) scale(.94);opacity:0}}
+.combrow{display:flex;gap:8px;align-items:center;margin:8px 0}.combrow select{width:auto;flex:1}.combrow .fza{font-size:26px;font-weight:900;min-width:64px;text-align:center;color:var(--oro2)}
+.quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{flex:1 1 18%;font-size:19px;padding:11px 4px}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="ghost">⚔️</div>
+<div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -135,6 +142,11 @@ let tema=TEMAS.some(t=>t[0]===ls.get('mz_tema'))?ls.get('mz_tema'):'dorado';
 function applyTema(){document.documentElement.dataset.tema=tema;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim()||'#0f0d17'}
 applyTema();
 let spectator=params.get('esp')==='1';
+let localMode=params.get('local')==='1';
+let sinRed=!navigator.onLine;
+const REACCIONES=['👏','😱','🔥','💀','🤣','👍','❤️','🫡'];
+let seenReact=null,reactInit=false,lastReact=0,reactTimer=null;
+let combate={atacantes:[],cmd:false};
 let modoCentral=false;
 let nightData=null,nightCode='',nightOff=null,slowKey='',nightHash='',nightTimer=null,podResult=null;
 
@@ -163,8 +175,8 @@ async function fireStore(url){
   };
 }
 function localStore(){
-  const ch=new BroadcastChannel('mesa');let c=null,cb=null;
-  const read=k=>JSON.parse(ls.get('mesa_'+k)||'null');
+  const ch=window.BroadcastChannel?new BroadcastChannel('mesa'):{postMessage(){},close(){}};let c=null,cb=null;
+  const read=k=>{try{return JSON.parse(ls.get('mesa_'+k)||'null')}catch(e){return null}};
   const emit=()=>cb&&cb(read(c));
   ch.onmessage=emit;
   return{
@@ -175,7 +187,7 @@ function localStore(){
     tx:async fn=>{const s=read(c);if(!s)return;norm(s);if(fn(s)===false)return;ls.set('mesa_'+c,JSON.stringify(s));ch.postMessage(1);emit()},
     getKey:async k=>read(k),
     createKey:async(k,v)=>{ls.set('mesa_'+k,JSON.stringify(v));ch.postMessage(1)},
-    watchKey(k,cb){const c2=new BroadcastChannel('mesa');const f=()=>cb(read(k));c2.onmessage=f;f();return()=>c2.close()},
+    watchKey(k,cb){const c2=window.BroadcastChannel?new BroadcastChannel('mesa'):{close(){}};const f=()=>cb(read(k));c2.onmessage=f;f();return()=>c2.close()},
     txKey:async(k,fn)=>{const s=read(k)||{tipo:'noche',creada:Date.now(),mesas:{}};s.mesas=s.mesas||{};if(fn(s)===false)return;ls.set('mesa_'+k,JSON.stringify(s));ch.postMessage(1)}
   };
 }
@@ -183,7 +195,7 @@ function localStore(){
 function norm(s){
   s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
   for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
-    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
+    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras','mull'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
   /* Pila de respuestas: Firebase puede devolver el array como objeto {0:…}.
      Se mantiene s.respuesta (la de arriba) por compatibilidad. */
   let pila=Array.isArray(s.respuestas)?s.respuestas:Object.values(s.respuestas||{});
@@ -191,6 +203,7 @@ function norm(s){
   if(!pila.length&&s.respuesta&&s.respuesta.por&&s.j[s.respuesta.por])pila=[s.respuesta.por];
   s.respuestas=[...new Set(pila)];
   if(s.respuestas.length)s.respuesta={por:s.respuestas[s.respuestas.length-1]};else delete s.respuesta;
+  if(s.reaccion&&typeof s.reaccion==='object'&&REACCIONES.includes(s.reaccion.emoji)&&s.j[s.reaccion.por])s.reaccion={id:String(s.reaccion.id||''),por:s.reaccion.por,emoji:s.reaccion.emoji,t:+s.reaccion.t||0};else delete s.reaccion;
   s.votos=s.votos&&typeof s.votos==='object'?s.votos:{};
   for(const k of['mvp','villano'])s.votos[k]=s.votos[k]&&typeof s.votos[k]==='object'?s.votos[k]:{};
   return s;
@@ -266,6 +279,7 @@ const bump=(t,field,d)=>{
   const cur=field.split('/').reduce((o,k)=>o&&o[k],S.j[t])||0;
   if(field!=='vida'&&cur+d<0)return;
   if(field==='velocidad'&&cur+d>4)return;
+  if(field==='mull'&&cur+d>10)return;
   const tipo=field==='vida'?(d<0?'dano':'vida'):field==='veneno'?'veneno':field.startsWith('dmg/')?'cmd':'otro';
   const ops=[{p:`j/${t}/${field}`,d}];
   if(tipo==='cmd')ops.push({p:`j/${t}/vida`,d:-d});
@@ -290,7 +304,7 @@ function start(){store.tx(s=>{
   if(s.fase!=='sala'||Object.keys(s.j).length<2)return false;
   const o=order(s),first=o[Math.floor(Math.random()*o.length)];
   for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.min*60000}
-  for(const p of Object.values(s.j))p.extras=0;s.respuestas=[];delete s.respuesta;s.votos={mvp:{},villano:{}};
+  for(const p of Object.values(s.j))p.extras=0;s.respuestas=[];delete s.respuesta;delete s.reaccion;s.votos={mvp:{},villano:{}};
   s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
   addLog(s,{tipo:'sorteo',a:first});
 })}
@@ -420,13 +434,14 @@ const name=i=>i==='*'?'todos los rivales':S.j[i]?.n||'?';
 function describe(e){
   const q=name(e.por),a=name(e.a),n=Math.abs(e.n||0);
   switch(e.tipo){
-    case'dano':return e.a==='*'?`${q} hace ${n} de daño a todos${e.g?` y gana ${e.g}`:''}`:`${q}: −${n} vida a ${a}`;
+    case'dano':return (e.a==='*'?`${q} hace ${n} de daño a todos${e.g?` y gana ${e.g}`:''}`:`${q}: −${n} vida a ${a}`)+(e.combate?` ⚔️ (${e.combate})`:'');
     case'vida':return`${q}: +${n} vida a ${a}`;
-    case'cmd':return e.n<0?`${q} corrige ${n} de comandante a ${a}`:`${q}: ${n} de comandante a ${a}${e.o?` y ${e.o} a los demás`:''}`;
+    case'cmd':return (e.n<0?`${q} corrige ${n} de comandante a ${a}`:`${q}: ${n} de comandante a ${a}${e.o?` y ${e.o} a los demás`:''}`)+(e.combate?` ⚔️ (${e.combate})`:'');
     case'veneno':return`${q}: ${e.n>0?'+':'−'}${n} veneno a ${a}`;
     case'turno':return e.extra?`➕ Turno extra de ${a}`:`Turno de ${a}`;
     case'extra':return e.n>0?`➕ ${a} encola un turno extra (${e.total} pendiente${e.total>1?'s':''})`:`${a} quita un turno extra (${e.total} pendiente${e.total===1?'':'s'})`;
     case'sorteo':return`Empieza ${a}`;
+    case'mulligan':return`🃏 ${a}: ${e.total} mulligan${e.total===1?'':'s'}`;
     case'pausa':return e.on?`${q} pausa los relojes`:`${q} reanuda`;
     case'respuesta':return e.on?`✋ ¡${q} responde!${e.encima?' ¡Por encima!':''} (corre su reloj)`:`${q} suelta la respuesta${e.pila?` · sigue respondiendo ${name(e.a)}`:''}`;
     case'tiempo':return`${a} se queda sin tiempo`;
@@ -449,7 +464,17 @@ function avisoTeToca(){
       new Notification('⚔️ Mulligan Zero: ¡te toca!',{body:'Es tu turno en la mesa '+code,tag:'mulligan-turno'});
   }catch(e){}
 }
+function mostrarReaccion(r){
+  const box=$('#reaccion');if(!box||!r)return;
+  box.innerHTML=`<div class="emo">${esc(r.emoji)}</div><div class="quien">${esc(name(r.por))}</div>`;
+  box.style.display='flex';clearTimeout(reactTimer);
+  reactTimer=setTimeout(()=>{box.style.display='none';box.innerHTML=''},2250);
+  navigator.vibrate&&navigator.vibrate(70);
+}
 function effects(){
+  const r=S.reaccion;
+  if(!reactInit){reactInit=true;seenReact=r?r.id:null}
+  else if(r&&r.id&&r.id!==seenReact){seenReact=r.id;if(store.now()-r.t<15000)mostrarReaccion(r)}
   if(S.fase==='sala'){seen=null;wasDead=new Set();wasFin=false;return}
   const first=!seen;seen=seen||{};
   for(const[id,e]of Object.entries(S.log).sort()){
@@ -519,6 +544,9 @@ function normDeck(d){
 }
 const normDecks=v=>arrDe(v).map(normDeck).filter(Boolean);
 let decks=normDecks(jget('mz_decks',[])),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
+const normGrupo=v=>arrDe(v).map(x=>x&&typeof x==='object'?{n:String(x.n||'').trim().slice(0,14),c:Math.min(7,Math.max(0,+x.c||0))}:null).filter(x=>x&&x.n).filter((x,i,a)=>a.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase())===i).slice(0,12);
+let grupo=normGrupo(jget('mz_grupo',[])),grupoColor=0,grupoTs=+ls.get('mz_grupo_ts')||0;
+function saveGrupo(){grupo=normGrupo(grupo);grupoTs=Date.now();jset('mz_grupo',grupo);ls.set('mz_grupo_ts',String(grupoTs));cloudSave()}
 let selDeck=ls.get('mz_selDeck')||'',user=null,authMsg='',searchRes=[],searchMsg='',searchPaused=false,editDeck=null;
 let moxDecks=null,moxMsg='',moxBusy=false;
 let authReady=null,authCargando=true;
@@ -537,13 +565,14 @@ function saneKeys(v){
 async function cloudSave(){
   if(!user&&authReady)await waitAuth(3000);
   if(!user||!window.firebase||!firebase.apps.length)return;
-  try{await firebase.database().ref('usuarios/'+user.uid).update(saneKeys({mazos:decks,stats,nombre:user.displayName||''}))}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
+  try{await firebase.database().ref('usuarios/'+user.uid).update(saneKeys({mazos:decks,stats,grupo,grupoTs,nombre:user.displayName||''}))}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
 }
 async function cloudLoad(){
   if(!user)return;
   try{const v=(await firebase.database().ref('usuarios/'+user.uid).once('value')).val();
     if(v){const cloudDecks=normDecks(v.mazos);if(cloudDecks.length){const ids=new Set(cloudDecks.map(d=>d.id));decks=normDecks(cloudDecks.concat(normDecks(decks).filter(d=>!ids.has(d.id))));jset('mz_decks',decks)}
-      if(v.stats&&(v.stats.partidas||0)>=(stats.partidas||0)){stats=v.stats;jset('mz_stats',stats)}}
+      if(v.stats&&(v.stats.partidas||0)>=(stats.partidas||0)){stats=v.stats;jset('mz_stats',stats)}
+      if(v.grupo!==undefined&&(+v.grupoTs||0)>grupoTs){grupo=normGrupo(v.grupo);grupoTs=+v.grupoTs||0;jset('mz_grupo',grupo);ls.set('mz_grupo_ts',String(grupoTs))}}
   }catch(e){authMsg='No se pudo leer tu perfil en la nube. Inténtalo de nuevo en un momento.'}
   render();
 }
@@ -725,9 +754,11 @@ function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
   return`<h1>⚔️ Mulligan Zero</h1><p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p>
+  ${sinRed&&!localMode?`<div class="warn">📴 <b>Sin conexión.</b> Puedes jugar en este móvil como teléfono central, sin internet: contadores, relojes, respondo y turnos extra funcionan en local y la partida se guarda en el móvil.</div>`:''}
+  ${localGuardada()&&!code?`<div class="card"><h2>📴 Partida sin conexión guardada</h2><p class="small">Sigue en este móvil tal como la dejaste.</p><div class="row"><button class="p g" data-a="resumelocal">Continuar partida local</button><button data-a="forgetlocal">Borrarla</button></div></div>`:''}
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
   ${!DB?'<div class="warn"><b>Modo prueba:</b> sin conexión con la base de datos solo funciona entre pestañas de este mismo navegador.</div>':''}
-  <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}"><label>Color</label>${colors()}
+  <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist><label>Color</label>${colors()}
 <label>🎨 Tema visual</label><div class="temas">${TEMAS.map(([id,n,c])=>`<button data-a="tema" data-v="${id}" class="${tema===id?'on':''}" aria-pressed="${tema===id}"><span class="sw" style="background:${c}"></span>${n}</button>`).join('')}</div>
 </div>
   <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
@@ -737,6 +768,8 @@ function home(){
   <p class="small">${modoCentral?'Este móvil va al centro y controla a todos los jugadores: los añades tú en la sala, sin QR ni códigos para los demás.':'Cada jugador entra desde su móvil con el QR o el código de la mesa.'}</p>
   <button class="p" style="width:100%" data-a="create">${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
   <button style="width:100%;margin-top:8px" class="${guest?'on':''}" data-a="guest">${guest?'✓ Partida de invitados activada':'👥 Partida de invitados'}</button>
+  <button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
+  <p class="small">Sin internet ni cuenta: añades a los jugadores a mano en este móvil y la partida queda guardada aquí aunque cierres la app.</p>
   <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
   <label>🌙 Código de noche (opcional, para varias mesas)</label><input id="nightcode" maxlength="6" placeholder="Ej.: K7QX2" style="text-transform:uppercase">
   <label>¿Te han pasado un código?</label><div class="row"><input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Entrar</button></div>`}</div>
@@ -744,6 +777,8 @@ function home(){
   <div class="row"><input class="g" id="nightview" maxlength="6" placeholder="Código de noche" style="text-transform:uppercase;width:auto"><button data-a="viewnight">Ver noche</button><button class="p" data-a="createnight">Crear noche</button></div></div>
   ${inv?'<div class="card"><h2>👥 Partida de invitados</h2><p class="small">Sin mazos, sin regla cero y sin cuenta. Solo tu nombre, tu color y a jugar.</p></div>':`<div class="card"><label>Tu mazo para esta partida</label><select id="seldeck" onchange="ACT.seldeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===selDeck?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
   <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">🃏 Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">📊 Estadísticas</button><button class="g" data-a="search">🔎 Cartas</button></div></div>`}
+  <div class="card"><h2>👥 Mi grupo</h2><p class="small">${grupo.length?grupo.map(g=>`<span class="badge" style="border-left:8px solid ${COL[g.c]}">${esc(g.n)}</span>`).join(' '):'Guarda a tus jugadores habituales con su color y añádelos de un toque en mesas centrales o de invitados, sin escribir ni escanear QR.'}</p>
+  <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">👥 ${grupo.length?'Editar mi grupo ('+grupo.length+')':'Guardar mi grupo'}</button></div>
   ${inv?'':`<div class="card"><h2>Cuenta de Google (opcional)</h2>
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
   :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>`
@@ -752,26 +787,30 @@ function home(){
 </div>`}
 `;
 }
-const link=()=>location.origin+location.pathname+'?m='+code+(DB?'&db='+encodeURIComponent(DB):'');
+const link=()=>location.origin+location.pathname+'?m='+code+(localMode?'&local=1':DB?'&db='+encodeURIComponent(DB):'');
 function lobby(){
   const o=order(S),me=S.j[pid];
   if(spectator)return central();
   if(!me)return home()+claim();
   const opt=(k,v,t)=>`<div class="st"><span class="g">${t}</span><button data-a="cfg" data-v="${k}:-1">−</button><b>${S.cfg[k]}</b><button data-a="cfg" data-v="${k}:1">+</button></div>`;
   const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
-  return`${esCentral()?`<div class="card"><h2>🖥️ Teléfono central</h2><p class="small">Esta partida se controla entera desde este móvil. Añade aquí a todos los jugadores; nadie más tiene que unirse ni escanear nada.</p><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace para espectadores (opcional)</button></div>`
+  return`${esCentral()?`<div class="card"><h2>${localMode?'📴 Sin conexión · teléfono central':'🖥️ Teléfono central'}</h2><p class="small">${localMode?'Partida local en este móvil, sin internet. Se guarda sola aquí: si cierras la app, al volver podrás continuarla.':'Esta partida se controla entera desde este móvil. Añade aquí a todos los jugadores; nadie más tiene que unirse ni escanear nada.'}</p>${localMode?'':'<button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace para espectadores (opcional)</button>'}</div>`
   :`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace de pantalla central / espectadores</button></div>`}
-  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}`).join('')}
-  ${esCentral()?`${o.length<6?`<label>Añadir jugador</label><div class="row"><input class="g" id="addname" maxlength="14" placeholder="Nombre del jugador" style="width:auto">${esInvitados()?'':`<select class="g" id="adddeck" style="width:auto">${deckOpts('')}</select>`}<button class="p" data-a="addplayer">＋ Añadir</button></div>`:'<p class="small">Mesa completa: 6 jugadores.</p>'}
+  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}<div class="st"><span class="g">🃏 Mulligans de ${esc(S.j[i].n)}</span>${esCentral()||i===pid?`<button data-a="mull" data-v="${esc(i)}|-1" ${S.j[i].mull?'':'disabled'}>−</button><b>${S.j[i].mull||0}</b><button data-a="mull" data-v="${esc(i)}|1">+</button>`:`<b>${S.j[i].mull||0}</b>`}</div>`).join('')}
+  ${esCentral()&&grupo.length?`<button class="p" style="width:100%;margin-top:8px" data-a="addgrupo">👥 Añadir mi grupo de un toque (${grupo.length})</button>`:''}
+  ${!esCentral()&&grupo.length?`<p class="small">👥 Tu grupo guardado: ${grupo.map(g=>esc(g.n)).join(' · ')}. En mesa central o de invitados se añaden de un toque; aquí cada uno entra con el QR o el código.</p>`:''}
+  <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">👥 Editar mi grupo</button>
+  ${esCentral()?`${o.length<6?`<label>Añadir jugador</label><div class="row"><input class="g" id="addname" maxlength="14" placeholder="Nombre del jugador" style="width:auto" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist>${esInvitados()?'':`<select class="g" id="adddeck" style="width:auto">${deckOpts('')}</select>`}<button class="p" data-a="addplayer">＋ Añadir</button></div>`:'<p class="small">Mesa completa: 6 jugadores.</p>'}
   ${esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':'<button data-a="sheet" data-v="decks" style="margin-top:8px">🃏 Gestionar mis mazos</button>'}`
   :esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':`<button data-a="partner" class="${me.par?'on':''}">Tengo dos comandantes</button>
   <label>Tu mazo</label><select onchange="ACT.lobbydeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${me.mazo&&me.mazo.id===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
   <button data-a="sheet" data-v="decks" style="margin-top:8px">🃏 Gestionar mis mazos</button>`}</div>
   ${esInvitados()?'':rule0()}
-  <div class="card"><h2>🌙 Noche de Commander</h2>${S.cfg.noche?`<p class="small">Esta mesa cuenta para la noche <b>${esc(S.cfg.noche)}</b>: sus resultados alimentan la clasificación en vivo.</p><div class="row"><button class="p g" data-a="opennight" data-v="${esc(S.cfg.noche)}">Ver clasificación</button><button data-a="unlinknight">Desvincular</button></div>`
-  :`<p class="small">Vincula esta mesa a una noche para que sus resultados cuenten en la clasificación de varias mesas.</p><div class="row"><input class="g" id="nightlink" maxlength="6" placeholder="Código de noche" style="text-transform:uppercase;width:auto"><button data-a="linknight">Vincular</button><button data-a="newnightlink">Crear noche y vincular</button></div>`}</div>
+  ${localMode?'':`<div class="card"><h2>🌙 Noche de Commander</h2>${S.cfg.noche?`<p class="small">Esta mesa cuenta para la noche <b>${esc(S.cfg.noche)}</b>: sus resultados alimentan la clasificación en vivo.</p><div class="row"><button class="p g" data-a="opennight" data-v="${esc(S.cfg.noche)}">Ver clasificación</button><button data-a="unlinknight">Desvincular</button></div>`
+  :`<p class="small">Vincula esta mesa a una noche para que sus resultados cuenten en la clasificación de varias mesas.</p><div class="row"><input class="g" id="nightlink" maxlength="6" placeholder="Código de noche" style="text-transform:uppercase;width:auto"><button data-a="linknight">Vincular</button><button data-a="newnightlink">Crear noche y vincular</button></div>`}</div>`}
   <div class="card">${opt('min','min','Minutos por jugador')}${opt('vida','vida','Vidas iniciales')}${opt('extra','extra','Segundos extra por turno')}
   <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div></div>
+  <div class="card"><h2>😀 Reacciones</h2><div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div></div>
   <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>Sortear quién empieza y jugar</button>`;
 }
 function rule0(){
@@ -791,6 +830,7 @@ function tags(p,i){
   const t=[];
   if(respTop(S)===i)t.push('✋ Respondiendo');else if(pilaResp(S).includes(i))t.push('✋ En la pila');
   if(p.extras)t.push('➕ Extra ×'+p.extras);
+  if(p.mull)t.push('🃏 Mulligan ×'+p.mull);
   if(S.monarca===i)t.push('👑');if(S.inic===i)t.push('🗡️ Inic.');if(p.bend)t.push('🏙️ Bendición');
   if(p.veneno)t.push('☠️'+p.veneno);if(p.energia)t.push('⚡'+p.energia);if(p.exp)t.push('⭐'+p.exp);
   if(p.rad)t.push('☢️ Rad '+p.rad);if(p.velocidad)t.push('🏎️ Vel. '+p.velocidad+(p.velocidad>=4?' ¡Máx!':''));if(p.tesoros)t.push('🪙 Tesoros '+p.tesoros);
@@ -818,7 +858,7 @@ function central(){
   const o=order(S);
   return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${respTop(S)?' · ✋ ¡'+esc(name(respTop(S)))+' está respondiendo!':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
-  ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
+  ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}${S.j[i].mull?' · 🃏 '+S.j[i].mull+' mulligan'+(S.j[i].mull===1?'':'s'):''}</div>`).join('')}</div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
@@ -828,7 +868,7 @@ function game(){
   const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
   const mine=S.turno.pid===pid;
   return`${esCentral()?`<div class="focusbar"><span class="badge">🖥️ Controlas a</span>${order(S).map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''}>${esc(S.j[i].n)}</button>`).join('')}</div>`:''}
-  <div id="top"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button><div class="g">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b><br>${S.dia?(S.dia==='dia'?'☀️ Día':'🌙 Noche'):''}${!online?' ⚠️ Sin conexión':''}${S.pausa?' ⏸️ En pausa':''}</div><button data-a="pause" class="${S.pausa?'on':''}">${S.pausa?'▶️':'⏸️'}</button></div>
+  <div id="top"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button><div class="g">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b><br>${S.dia?(S.dia==='dia'?'☀️ Día':'🌙 Noche'):''}${localMode?' 📴 Local sin conexión':!online?' ⚠️ Sin conexión':''}${S.pausa?' ⏸️ En pausa':''}</div><button data-a="pause" class="${S.pausa?'on':''}">${S.pausa?'▶️':'⏸️'}</button></div>
   <div id="grid">${order(S).filter(i=>i!==pid).map(i=>tile(i)).join('')}</div>
   <div class="center" data-drop="*">🌀 Centro: daño a todos</div>${tile(pid,true)}
   <div class="warn slowbar" style="text-align:center;display:none"></div>
@@ -839,6 +879,8 @@ function game(){
   <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}
   <button data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button data-a="roulette">🎯 Ruleta</button><button data-a="undomine">↶ Deshacer</button></div>
   <div class="row" style="margin-top:10px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${me.extras?' ('+me.extras+' en cola)':''}</button>${me.extras?`<button data-a="extra" data-v="${esc(pid)}|-1">Quitar uno</button>`:''}</div>
+  <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button><span class="badge">🃏 Mulligans: ${me.mull||0}</span><button data-a="mull" data-v="${esc(pid)}|-1" ${me.mull?'':'disabled'}>−</button><button data-a="mull" data-v="${esc(pid)}|1">＋ Mulligan</button></div>
+  <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
   ${order(S).some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${order(S).filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
   <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · todos a ${S.cfg.vida} vidas y contadores a cero</button>
   ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
@@ -856,7 +898,7 @@ function sheetHTML(){
   const k=sheet.k,t=sheet.t,p=t&&S?S.j[t]:null;
   if(k==='player'&&p&&!spectator)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
     <h2>🛡️ Daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
-    ${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
+    ${stepper(t,'mull','🃏 Mulligans',p.mull)}${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
     ${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}
     <div class="row"><input class="g" id="cn" maxlength="14" placeholder="Nuevo contador" style="width:auto"><button data-a="custom">Añadir</button></div>
@@ -875,7 +917,8 @@ function sheetHTML(){
     <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div>
     ${S.cfg.noche?`<div class="row" style="margin-top:8px"><button class="g" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Clasificación de la noche ${esc(S.cfg.noche)}</button></div>`:''}
     <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">📜 Historial</button><button class="g" data-a="day">${S.dia==='dia'?'🌙 Noche':'☀️ Día'}</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">⚔️ Calculadora de combate</button></div>
+    <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
     <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia sin salir</button>
@@ -894,7 +937,7 @@ function sheetHTML(){
   if(k==='fin'){const w=alive(S)[0],dmg={};
     for(const e of Object.values(S.log))if(!e.undone&&e.por&&['dano','cmd'].includes(e.tipo))for(const o of e.ops||[])if(o.p.endsWith('/vida')&&o.d<0&&!o.p.startsWith(`j/${e.por}/`))dmg[e.por]=(dmg[e.por]||0)-o.d;
     const topDmg=order(S).slice().sort((a,b)=>(dmg[b]||0)-(dmg[a]||0))[0],slow=order(S).slice().sort((a,b)=>(S.j[b].usado||0)-(S.j[a].usado||0))[0];
-    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}</div>`).join('')}
+    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}${S.j[i].mull?' · 🃏 '+S.j[i].mull+' mulligan'+(S.j[i].mull===1?'':'s'):''}</div>`).join('')}
     ${(()=>{const puedeVotar=!spectator&&!esInvitados();
       const miVoto=tipo=>esCentral()?(S.votos[tipo]||{}).central:(S.votos[tipo]||{})[pid];
       const bloque=(tipo,titulo)=>{const c=conteoVotos(S,tipo),lid=liderVotos(S,tipo),total=Object.values(c).reduce((a,b)=>a+b,0);
@@ -968,6 +1011,26 @@ function sheetHTML(){
     return`<h2>✋ ¿Quién responde?</h2><p class="small">${top?'Ahora responde <b>'+esc(name(top))+'</b>. Otro puede responder por encima; quien está arriba puede soltar y el reloj vuelve al anterior de la pila.':'Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.'}</p>
     ${pila.length?`<p class="small">Pila: ${pila.map(i=>esc(name(i))).join(' → ')}</p>`:''}
     ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">${top===i?'↩️ '+esc(S.j[i].n)+' suelta la respuesta':pila.includes(i)?'✋ ¡'+esc(S.j[i].n)+' responde por encima!':'✋ ¡'+esc(S.j[i].n)+' responde!'}</button>`).join('')}`}
+  if(k==='combate'&&S&&!spectator){const rivales=alive(S).filter(i=>i!==pid);
+    const total=combate.atacantes.reduce((a,x)=>a+x.f,0);
+    const porRival={};for(const x of combate.atacantes)porRival[x.t]=(porRival[x.t]||0)+x.f;
+    return`<h2>⚔️ Calculadora de combate</h2><p class="small">Suma tus atacantes y aplica el daño de golpe. Cada criatura puede ir a un rival distinto: así también repartes el ataque.</p>
+    <label>Añadir atacante rápido (fuerza)</label><div class="quick">${[1,2,3,4,5,6,7,10].map(f=>`<button data-a="combadd" data-v="${f}">+${f}</button>`).join('')}</div>
+    <label>Otra fuerza</label><div class="row"><input class="g" id="combf" type="number" inputmode="numeric" min="1" max="999" placeholder="Ej.: 13" style="width:auto"><button class="p" data-a="combcustom">＋ Añadir criatura</button></div>
+    <h2>Atacantes (${combate.atacantes.length}) · fuerza total ${total}</h2>
+    ${combate.atacantes.length?combate.atacantes.map((x,i)=>`<div class="combrow"><span class="fza">⚔️ ${x.f}</span><span>→</span><select onchange="ACT.combtarget(${i},this.value)">${rivales.map(r=>`<option value="${esc(r)}" ${x.t===r?'selected':''}>${esc(name(r))} (${S.j[r].vida}❤️)</option>`).join('')}</select><button data-a="combdel" data-v="${i}" aria-label="Quitar atacante">✕</button></div>`).join('')
+    :'<p class="small">Aún no hay atacantes. Toca una fuerza de arriba por cada criatura que ataque.</p>'}
+    ${combate.atacantes.length&&rivales.length>1?`<label>Todos a un mismo rival</label><div class="row">${rivales.map(r=>`<button class="g" data-a="comball" data-v="${esc(r)}">${esc(name(r))}</button>`).join('')}</div>`:''}
+    <button style="width:100%;margin-top:10px" class="${combate.cmd?'on':''}" data-a="combcmd">${combate.cmd?'✓ Daño de comandante':'🛡️ Es daño de comandante'}</button>
+    ${Object.keys(porRival).length?`<p class="small" style="margin-top:8px">Resumen: ${Object.entries(porRival).map(([r,n])=>`<b>${esc(name(r))}</b> recibe ${n}${combate.cmd?' de comandante':''}`).join(' · ')}</p>`:''}
+    <button class="p" style="width:100%;margin-top:12px;min-height:62px;font-size:19px" data-a="combapply" ${total&&rivales.length?'':'disabled'}>⚔️ Aplicar ${total} de daño</button>
+    ${combate.atacantes.length?'<button style="width:100%;margin-top:8px" data-a="comblimpiar">Limpiar atacantes</button>':''}`}
+  if(k==='grupo')return`<h2>👥 Mi grupo</h2><p class="small">Tus jugadores habituales con su color. En mesa central o de invitados los añades de un toque, sin escribir ni escanear QR. Se guarda en este móvil${user?' y en tu perfil de Google':''}.</p>
+    ${grupo.length?grupo.map((g,i)=>`<div class="combrow"><button aria-label="Cambiar color de ${esc(g.n)}" data-a="grupocolor" data-v="${i}" style="background:${COL[g.c]};width:52px;min-height:52px;border-radius:50%;padding:0"></button><input class="g" maxlength="14" value="${esc(g.n)}" onchange="ACT.gruponombre(${i},this.value)" style="width:auto"><button data-a="grupodel" data-v="${i}" aria-label="Borrar a ${esc(g.n)}">✕</button></div>`).join(''):'<p class="small">Aún no tienes grupo guardado.</p>'}
+    <label>Añadir jugador al grupo</label><div class="row"><input class="g" id="gruponew" maxlength="14" placeholder="Nombre" style="width:auto"><button class="p" data-a="grupoadd">＋ Añadir</button></div>
+    <label>Su color (toca para elegir)</label><div class="row cols">${COL.map((c,i)=>`<button aria-label="Color ${i+1}" data-a="grupocolornuevo" data-v="${i}" class="${i===grupoColor?'on':''}" style="background:${c}"></button>`).join('')}</div>
+    ${S&&order(S).length?'<button style="width:100%;margin-top:10px" data-a="grupodesdemesa">👥 Guardar los jugadores de esta mesa como mi grupo</button>':''}
+    ${grupo.length?'<button class="r" style="width:100%;margin-top:8px" data-a="grupoborrar">Borrar todo el grupo</button>':''}`;
   if(k==='noche')return nightHTML();
   if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
@@ -976,9 +1039,9 @@ let qrFor='',lastFase=null;
 function render(){
   decks=normDecks(decks);
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
-  const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
+  const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
-  if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search','noche'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
+  if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search','noche','grupo'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
@@ -995,15 +1058,30 @@ function render(){
 }
 
 /* ---------- mesa ---------- */
-const who=()=>DB?ls:ss;
+const who=()=>localMode||DB?ls:ss;
 function myName(){const n=($('#nm')?.value||'').trim().slice(0,14);if(!n){toast('Escribe tu nombre');return null}ls.set('nombre',n);return n}
 const player=(n,seat,inv,opts={})=>{const d=inv?null:deckInfo(deckById(opts.deck!==undefined?opts.deck:selDeck));
-  return{n,c:opts.c!==undefined?opts.c:joinColor,rec:opts.rec||jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,par:!!(d&&d.cmd2),mazo:d,dmg:{},mana:{},custom:{}}};
+  return{n,c:opts.c!==undefined?opts.c:joinColor,rec:opts.rec||jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,mull:0,par:!!(d&&d.cmd2),mazo:d,dmg:{},mana:{},custom:{}}};
 function setFocus(i){if(!S||!S.j[i])return;pid=i;who().set('pid_'+code,i);saveSession();render()}
-async function connect(){if(!store)store=DB?await fireStore(DB):localStore()}
+async function connect(){if(!store)store=localMode?localStore():DB?await fireStore(DB):localStore()}
 function watch(){
-  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search','noche'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
+  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search','noche','grupo'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
   history.replaceState(null,'',link());
+}
+const LOCAL_CODE='LOCAL1';
+const localGuardada=()=>{try{const v=JSON.parse(ls.get('mesa_'+LOCAL_CODE)||'null');return v&&v.j&&Object.keys(v.j).length?v:null}catch(e){return null}};
+async function createLocal(){
+  const n=myName();if(!n)return;
+  if(localGuardada()&&!confirm('Ya tienes una partida sin conexión guardada. ¿Empezar una nueva y borrar la anterior?'))return;
+  localMode=true;modoCentral=true;spectator=false;store=localStore();code=LOCAL_CODE;pid=uid();who().set('pid_'+code,pid);
+  await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:true,local:true,noche:null},j:{[pid]:player(n,1,guest)}});
+  saveSession();watch();toast('📴 Partida local creada: añade a tu grupo o a mano');
+}
+async function resumeLocal(){
+  const v=localGuardada();if(!v){toast('No hay partida local guardada');render();return}
+  localMode=true;modoCentral=true;spectator=false;store=localStore();code=LOCAL_CODE;
+  pid=who().get('pid_'+code);if(!pid||!v.j[pid])pid=order(norm(v))[0];
+  who().set('pid_'+code,pid);saveSession();watch();toast('📴 Partida local recuperada');
 }
 async function create(){
   const n=myName();if(!n)return;
@@ -1016,7 +1094,7 @@ async function create(){
     await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,noche:noche||null},j:{[pid]:player(n,1,guest)}});
     saveSession();watch();
     if(noche)toast('🌙 Mesa vinculada a la noche '+noche);
-  }catch(e){toast('No se ha podido crear. Revisa la base de datos y sus reglas.')}
+  }catch(e){toast(sinRed?'📴 Sin conexión: usa «Sin conexión · un móvil central»':'No se ha podido crear. Revisa la base de datos y sus reglas.');render()}
 }
 async function join(){
   const n=myName();if(!n)return;
@@ -1041,7 +1119,7 @@ function reiniciar(){store.tx(s=>{
   const primero=s.turno&&s.j[s.turno.pid]?s.turno.pid:order(s)[0];
   for(const p of Object.values(s.j)){
     p.vida=s.cfg.vida;p.ms=s.cfg.min*60000;p.usado=0;p.dmg={};p.mana={};
-    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras'])p[k]=0;
+    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras','mull'])p[k]=0;
     for(const c of Object.values(p.custom||{}))c.v=0;
     delete p.bend;delete p.rendido;delete p.tiempo;
   }
@@ -1052,12 +1130,12 @@ function reiniciar(){store.tx(s=>{
 })}
 function rematch(){store.tx(s=>{
   s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};
-  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
+  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,mull:0,dmg:{},mana:{},custom:{}};norm(s)}
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
 
 /* ---------- protección ante cierres: sesión guardada ---------- */
-function saveSession(){if(code&&pid&&!spectator)jset('mz_sesion',{code,pid,nombre:(S&&S.j[pid]&&S.j[pid].n)||ls.get('nombre')||'',ts:Date.now()})}
+function saveSession(){if(code&&pid&&!spectator)jset('mz_sesion',{code,pid,local:!!localMode,nombre:(S&&S.j[pid]&&S.j[pid].n)||ls.get('nombre')||'',ts:Date.now()})}
 function clearSession(){try{localStorage.removeItem('mz_sesion')}catch(e){}}
 const sesionGuardada=()=>{const x=jget('mz_sesion',null);return x&&x.code&&x.pid?x:null};
 
@@ -1144,7 +1222,7 @@ async function shareResumen(){
     x.fillStyle='#fff';x.font='800 44px system-ui,sans-serif';
     x.fillText(p.n+(i===w?' 🏆':''),130,y+2);
     x.font='400 32px system-ui,sans-serif';x.globalAlpha=.92;
-    const sub=[p.mazo&&p.mazo.cmd?p.mazo.cmd:'',((dmg[i]||0)+' de daño'),why(p)||(p.vida+' vidas')].filter(Boolean).join(' · ');
+    const sub=[p.mazo&&p.mazo.cmd?p.mazo.cmd:'',((dmg[i]||0)+' de daño'),p.mull?('🃏 '+p.mull+' mulligans'):'',why(p)||(p.vida+' vidas')].filter(Boolean).join(' · ');
     x.fillText(sub.slice(0,52),130,y+44);x.globalAlpha=1;y+=128;
     if(y>980)break;
   }
@@ -1267,6 +1345,66 @@ const ACT={
   },
   respondecomo:v=>{sheet=null;respuesta(v);setFocus(v)},
   extra:v=>{const[t,d]=String(v).split('|');turnoExtra(t,+d)},
+  mull:v=>{const[t,d]=String(v).split('|');if(spectator||!S||!S.j[t]||(!esCentral()&&t!==pid))return;
+    store.tx(s=>{if(!s.j[t])return false;const total=Math.min(10,Math.max(0,(s.j[t].mull||0)+ +d));
+      if(total===(s.j[t].mull||0))return false;s.j[t].mull=total;
+      if(s.fase==='juego')addLog(s,{tipo:'mulligan',a:t,total})})},
+  react:e=>{if(spectator||!S||!pid||!S.j[pid]||!REACCIONES.includes(e))return;
+    const ahora=Date.now();if(ahora-lastReact<2200){toast('Espera un momento entre reacciones 😅');return}
+    lastReact=ahora;
+    store.tx(s=>{if(!s.j[pid])return false;
+      if(s.reaccion&&s.reaccion.por===pid&&store.now()-s.reaccion.t<1800)return false;
+      s.reaccion={id:uid()+store.now().toString(36),por:pid,emoji:e,t:store.now()}})},
+  combate:()=>{if(spectator||!S||S.fase!=='juego')return;
+    const rivales=alive(S).filter(i=>i!==pid);
+    combate.atacantes=combate.atacantes.filter(x=>rivales.includes(x.t));
+    sheet={k:'combate'};render()},
+  combadd:v=>{const f=Math.min(999,Math.max(1,+v||0));const rivales=alive(S).filter(i=>i!==pid);
+    if(!rivales.length)return;combate.atacantes.push({f,t:combate.atacantes.length?combate.atacantes[combate.atacantes.length-1].t:rivales[0]});render()},
+  combcustom:()=>{const f=Math.min(999,Math.max(1,parseInt($('#combf')?.value)||0));
+    if(!f){toast('Escribe la fuerza de la criatura');return}ACT.combadd(f)},
+  combdel:v=>{combate.atacantes.splice(+v,1);render()},
+  combtarget:(i,t)=>{if(combate.atacantes[i]&&S.j[t])combate.atacantes[i].t=t;render()},
+  comball:t=>{combate.atacantes.forEach(x=>x.t=t);render()},
+  combcmd:()=>{combate.cmd=!combate.cmd;render()},
+  comblimpiar:()=>{combate.atacantes=[];render()},
+  combapply:()=>{if(spectator||!S||S.fase!=='juego'||!combate.atacantes.length)return;
+    const porRival={},fuerzas={};
+    for(const x of combate.atacantes){if(!S.j[x.t]||why(S.j[x.t]))continue;
+      porRival[x.t]=(porRival[x.t]||0)+x.f;(fuerzas[x.t]=fuerzas[x.t]||[]).push(x.f)}
+    const destinos=Object.keys(porRival);if(!destinos.length){toast('Esos rivales ya están eliminados');return}
+    const ops=[],detalle=destinos.map(t=>name(t)+': '+fuerzas[t].join('+')+'='+porRival[t]).join(' · ');
+    for(const t of destinos){if(combate.cmd)ops.push({p:`j/${t}/dmg/${pid}`,d:porRival[t]});
+      ops.push({p:`j/${t}/vida`,d:-porRival[t]})}
+    const total=destinos.reduce((a,t)=>a+porRival[t],0);
+    play(combate.cmd?'cmd':'dano',ops,{a:destinos[0],n:total,combate:detalle});
+    combate.atacantes=[];sheet=null;render();
+    toast('⚔️ Combate aplicado: '+detalle)},
+  createlocal:()=>createLocal(),
+  resumelocal:()=>resumeLocal(),
+  forgetlocal:()=>{if(confirm('¿Borrar la partida sin conexión guardada en este móvil?')){try{localStorage.removeItem('mesa_'+LOCAL_CODE)}catch(e){}clearSession();render()}},
+  grupoadd:()=>{const n=($('#gruponew')?.value||'').trim().slice(0,14);
+    if(!n){toast('Escribe el nombre');return}
+    if(grupo.some(g=>g.n.toLowerCase()===n.toLowerCase())){toast('Ya está en tu grupo');return}
+    grupo.push({n,c:grupoColor});grupoColor=(grupoColor+1)%COL.length;saveGrupo();render();toast('👥 '+n+' guardado en tu grupo')},
+  grupodel:v=>{grupo.splice(+v,1);saveGrupo();render()},
+  grupocolor:v=>{const g=grupo[+v];if(g){g.c=(g.c+1)%COL.length;saveGrupo();render()}},
+  grupocolornuevo:v=>{grupoColor=+v;render()},
+  gruponombre:(i,v)=>{const n=String(v||'').trim().slice(0,14);if(!grupo[i])return;
+    if(!n){render();return}grupo[i].n=n;saveGrupo();render()},
+  grupoborrar:()=>{if(confirm('¿Borrar todo tu grupo guardado?')){grupo=[];saveGrupo();render()}},
+  grupodesdemesa:()=>{if(!S)return;grupo=order(S).map(i=>({n:S.j[i].n,c:S.j[i].c}));saveGrupo();render();toast('👥 Grupo guardado: '+grupo.map(g=>g.n).join(' · '))},
+  addgrupo:()=>{if(spectator||!S||S.fase!=='sala'||!esCentral())return;
+    store.tx(s=>{if(s.fase!=='sala')return false;
+      for(const g of grupo){
+        if(Object.keys(s.j).length>=6)break;
+        if(Object.values(s.j).some(p=>p.n.toLowerCase()===g.n.toLowerCase()))continue;
+        const used=Object.values(s.j).map(x=>x.c);
+        const c=used.includes(g.c)?COL.findIndex((_,i)=>!used.includes(i)):g.c;
+        const id=uid();
+        s.j[id]=player(g.n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!s.cfg.invitados,{deck:'',c:c<0?7:c,rec:[]});
+      }});
+    setTimeout(()=>toast('👥 Grupo añadido a la mesa'),80)},
   narrador:()=>{narrador=!narrador;ls.set('mz_narrador',narrador?'1':'0');render();toast(narrador?'🎙️ Narrador encendido: solo anunciará las muertes':'🔇 Narrador apagado')},
   votar:v=>{if(spectator||esInvitados()||!S||S.fase!=='fin')return;const[tipo,destino]=String(v).split('|');
     if(!['mvp','villano'].includes(tipo)||!S.j[destino])return;
@@ -1301,6 +1439,7 @@ const ACT={
   cfglento:v=>{const pasos=[0,2,3,5,7,10,15];store.tx(s=>{const i=Math.max(0,pasos.indexOf(s.cfg.lento??5));s.cfg.lento=pasos[Math.min(pasos.length-1,Math.max(0,i+ +v))]})},
   forgetsession:()=>{clearSession();render()},
   rejoin:async()=>{const ses=sesionGuardada();if(!ses)return;
+    if(ses.local){resumeLocal();return}
     code=ses.code;pid=ses.pid;spectator=false;
     try{await connect();const v=await store.get(code);
       if(!v||!v.j||!v.j[pid]){clearSession();code='';pid=null;S=null;toast('Esa mesa ya no existe o ya no estás en ella');render();return}
@@ -1428,11 +1567,15 @@ setInterval(()=>{
   checkTime();
 },250);
 
+window.addEventListener('offline',()=>{sinRed=true;if(!localMode)online=false;render()});
+window.addEventListener('online',()=>{sinRed=false;render()});
 (async()=>{
   if(params.get('db')&&validDb(params.get('db')))ls.set('db',DB);
-  initAuth();
+  if(localMode){authCargando=false;modoCentral=true;if(!code)code=LOCAL_CODE}
+  else if(sinRed){authCargando=false}
+  else initAuth();
   if(code){pid=who().get('pid_'+code);
-    try{await connect();watch()}catch(e){if(pid)toast('Sin conexión con la base de datos')}}
+    try{await connect();if(localMode&&!pid){const v=localGuardada();if(v)pid=order(norm(v))[0]}watch()}catch(e){if(pid)toast('Sin conexión con la base de datos')}}
   render();
   const nc=(params.get('noche')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   if(nc&&!code)openNight(nc);
