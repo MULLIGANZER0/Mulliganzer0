@@ -80,7 +80,6 @@ details{font-size:14.5px;margin-top:10px;color:var(--suave)}summary{cursor:point
 .stormbar .big{font-size:32px;font-weight:800;min-width:56px;text-align:center;color:var(--oro2)}
 .stormbar button{padding:10px 12px;min-height:48px}
 .mchip{border-radius:999px}
-.avsel button{font-size:23px;padding:7px 10px;min-height:48px;border-radius:50%}
 .central .tile .life{font-size:70px}
 #ghost img{width:78px;height:56px;object-fit:cover;border-radius:13px;border:3px solid var(--oro);box-shadow:0 8px 24px #000b}
 .badge{display:inline-block;background:#000a;border:1px solid #ffffff33;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;color:#fff}
@@ -108,8 +107,6 @@ let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=
 let mute=ls.get('mute')==='1';
 let spectator=params.get('esp')==='1';
 let nightData=null,nightCode='',nightOff=null,slowKey='',nightHash='',nightTimer=null;
-let myAvatar=ls.get('mz_avatar')||'⚔️';
-const AVATARES=['⚔️','🐉','🧙','🧝','💀','🔥','🌊','🌿','☀️','🌙','🦄','🤖','👑','🍺','🎲','🦊'];
 
 /* ---------- almacenamiento ---------- */
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error(src));document.head.appendChild(s)})}
@@ -390,14 +387,13 @@ const FB_DEFAULT={apiKey:"AIzaSyC5p6uekECCI-aIJkNAHmYeiZFx6brz_Ck",authDomain:"m
 function fbConfig(){const c=jget('mz_fbcfg',null);return c&&c.apiKey?c:FB_DEFAULT}
 async function cloudSave(){
   if(!user||!window.firebase||!firebase.apps.length)return;
-  try{await firebase.database().ref('usuarios/'+user.uid).update({mazos:decks,stats,nombre:user.displayName||'',avatar:myAvatar})}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
+  try{await firebase.database().ref('usuarios/'+user.uid).update({mazos:decks,stats,nombre:user.displayName||''})}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
 }
 async function cloudLoad(){
   if(!user)return;
   try{const v=(await firebase.database().ref('usuarios/'+user.uid).once('value')).val();
     if(v){const cloudDecks=Array.isArray(v.mazos)?v.mazos:Object.values(v.mazos||{});if(cloudDecks.length){const ids=new Set(cloudDecks.map(d=>d.id));decks=cloudDecks.concat(decks.filter(d=>!ids.has(d.id)));jset('mz_decks',decks)}
       if(v.stats&&(v.stats.partidas||0)>=(stats.partidas||0)){stats=v.stats;jset('mz_stats',stats)}}
-    if(v.avatar){myAvatar=v.avatar;ls.set('mz_avatar',myAvatar)}else cloudSave();
   }catch(e){authMsg='No se pudo leer tu perfil en la nube. Revisa las reglas de Firebase (ver instrucciones).'}
   render();
 }
@@ -557,7 +553,7 @@ function home(){
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
   ${!DB?'<div class="warn"><b>Modo prueba:</b> sin base de datos solo funciona entre pestañas de este mismo navegador. Para jugar con amigos, pega la dirección abajo.</div>':''}
   <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}"><label>Color</label>${colors()}
-  <label>Tu avatar</label><div class="row avsel">${AVATARES.map(a=>`<button data-a="avatar" data-v="${a}" class="${a===myAvatar?'on':''}">${a}</button>`).join('')}</div></div>
+</div>
   <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div><button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button><button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
   :`<button class="p" style="width:100%" data-a="create">${guest?'Crear mesa de invitados':'Crear mesa'}</button>
   <button style="width:100%;margin-top:8px" class="${guest?'on':''}" data-a="guest">${guest?'✓ Partida de invitados activada':'👥 Partida de invitados'}</button>
@@ -629,7 +625,7 @@ function tile(i,mine){
   const cls=`tile ${mine?'me':''} ${S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''}`;
   const mz=!esInvitados()&&p.mazo&&p.mazo.cmd?p.mazo:null;
   const av=mz?`<button class="cmdav" data-a="cmdcard" data-v="${esc(i)}" aria-label="Ver carta de ${esc(mz.cmd)}${mz.cmd2?' y '+esc(mz.cmd2):''}">${[[mz.cmd,mz.img],[mz.cmd2,mz.img2]].filter(x=>x[0]).map(x=>x[1]?`<img src="${esc(x[1])}" alt="${esc(x[0])}">`:`<span class="ph">🃏</span>`).join('')}</button>`:'';
-  const head=`<div class="nm">${p.av?esc(p.av)+' ':''}${esc(p.n)}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
+  const head=`<div class="nm">${esc(p.n)}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
   if(!mine)return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}" data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}">${head}<div class="life">${p.vida}</div>${clk}<div class="tags">${tags(p,i)}</div></div>`;
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
@@ -638,7 +634,7 @@ function central(){
   const o=order(S);
   return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${S.respuesta?' · ✋ '+esc(name(S.respuesta.por))+' tiene respuesta':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
-  ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log">${S.j[i].av?esc(S.j[i].av)+' ':''}<b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
+  ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
   :`<div id="grid">${o.map(i=>tile(i)).join('')}</div>`}
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
@@ -773,7 +769,7 @@ function render(){
 /* ---------- mesa ---------- */
 const who=()=>DB?ls:ss;
 function myName(){const n=($('#nm')?.value||'').trim().slice(0,14);if(!n){toast('Escribe tu nombre');return null}ls.set('nombre',n);return n}
-const player=(n,seat,inv)=>({n,c:joinColor,av:myAvatar,rec:jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,mazo:inv?null:deckInfo(deckById(selDeck))});
+const player=(n,seat,inv)=>({n,c:joinColor,rec:jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,mazo:inv?null:deckInfo(deckById(selDeck))});
 async function connect(){if(!store)store=DB?await fireStore(DB):localStore()}
 function watch(){
   store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search','noche'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
@@ -806,7 +802,7 @@ async function join(){
 }
 function rematch(){store.tx(s=>{
   s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;
-  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,av:p.av||'',rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
+  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
 
@@ -892,7 +888,7 @@ async function shareResumen(){
   for(const i of o){const p=S.j[i];
     x.fillStyle=COL[p.c]||COL[7];x.beginPath();x.roundRect(90,y-52,900,104,24);x.fill();
     x.fillStyle='#fff';x.font='800 44px system-ui,sans-serif';
-    x.fillText((p.av?p.av+' ':'')+p.n+(i===w?' 🏆':''),130,y+2);
+    x.fillText(p.n+(i===w?' 🏆':''),130,y+2);
     x.font='400 32px system-ui,sans-serif';x.globalAlpha=.92;
     const sub=[p.mazo&&p.mazo.cmd?p.mazo.cmd:'',((dmg[i]||0)+' de daño'),why(p)||(p.vida+' vidas')].filter(Boolean).join(' · ');
     x.fillText(sub.slice(0,52),130,y+44);x.globalAlpha=1;y+=128;
@@ -999,7 +995,6 @@ const ACT={
   search:()=>openSearch(),
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
   mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()},
-  avatar:v=>{myAvatar=v;ls.set('mz_avatar',v);cloudSave();render()},
   respuesta:()=>respuesta(),
   shareresumen:()=>shareResumen(),
   createnight:()=>createNight(),
