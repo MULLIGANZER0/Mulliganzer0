@@ -417,12 +417,39 @@ const COMBOS=[["Thassa's Oracle",'Demonic Consultation'],["Thassa's Oracle",'Tai
 const FAST=['Ancient Tomb','Chrome Mox',"Gaea's Cradle",'Gemstone Caverns','Grim Monolith',"Lion's Eye Diamond",'Mana Vault',"Mishra's Workshop",'Mox Amber','Mox Diamond','Mox Opal',"Serra's Sanctum"];
 const jget=(k,d)=>{try{return JSON.parse(ls.get(k))??d}catch(e){return d}};
 const jset=(k,v)=>ls.set(k,JSON.stringify(v));
-let decks=jget('mz_decks',[]),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
+/* Firebase omite arrays vacíos y puede devolverlos como objetos {0:…}:
+   todo mazo se normaliza al cargar y antes de pintarlo o guardarlo. */
+const arrDe=v=>{
+  if(Array.isArray(v))return v;
+  if(v&&typeof v==='object')return Object.keys(v).sort((a,b)=>(/^\d+$/.test(a)&&/^\d+$/.test(b)?a-b:String(a).localeCompare(String(b)))).map(k=>v[k]);
+  return v==null||v===''?[]:[v];
+};
+const textosDe=v=>arrDe(v).map(x=>String(x??'')).filter(Boolean);
+function normAnalysis(a){
+  if(!a||typeof a!=='object')return null;
+  a.gc=textosDe(a.gc);a.fast=textosDe(a.fast);a.extra=textosDe(a.extra);
+  a.missing=textosDe(a.missing);a.combos=textosDe(a.combos);
+  a.est=+a.est||2;a.total=+a.total||0;
+  return a;
+}
+function normDeck(d){
+  if(!d||typeof d!=='object')return null;
+  d.id=String(d.id||uid());
+  d.name=String(d.name||'Mazo sin nombre');
+  d.list=String(d.list||'');
+  d.cmd=textosDe(d.cmd).slice(0,2);
+  d.bracket=d.bracket==null?'':String(d.bracket);
+  d.analysis=normAnalysis(d.analysis);
+  for(const k of['img','img2','carta','carta2','cmdTxt','cmd2Txt','cmdTipo','cmd2Tipo','cmdCoste','cmd2Coste'])d[k]=String(d[k]||'');
+  return d;
+}
+const normDecks=v=>arrDe(v).map(normDeck).filter(Boolean);
+let decks=normDecks(jget('mz_decks',[])),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
 let selDeck=ls.get('mz_selDeck')||'',user=null,authMsg='',searchRes=[],searchMsg='',searchPaused=false,editDeck=null;
 let moxDecks=null,moxMsg='',moxBusy=false;
 let authReady=null,authCargando=true;
-const deckById=id=>decks.find(d=>d.id===id);
-function saveDecks(){jset('mz_decks',decks);cloudSave()}
+const deckById=id=>normDecks(decks).find(d=>d.id===String(id??''));
+function saveDecks(){decks=normDecks(decks);jset('mz_decks',decks);cloudSave()}
 function saveStats(){jset('mz_stats',stats);cloudSave()}
 const FB_DEFAULT={apiKey:"AIzaSyC5p6uekECCI-aIJkNAHmYeiZFx6brz_Ck",authDomain:"mulliganzer0.firebaseapp.com",databaseURL:"https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mulliganzer0",storageBucket:"mulliganzer0.firebasestorage.app",messagingSenderId:"248959428255",appId:"1:248959428255:web:706aef6fccb31d6674e4aa"};
 function fbConfig(){return FB_DEFAULT}
@@ -441,7 +468,7 @@ async function cloudSave(){
 async function cloudLoad(){
   if(!user)return;
   try{const v=(await firebase.database().ref('usuarios/'+user.uid).once('value')).val();
-    if(v){const cloudDecks=Array.isArray(v.mazos)?v.mazos:Object.values(v.mazos||{});if(cloudDecks.length){const ids=new Set(cloudDecks.map(d=>d.id));decks=cloudDecks.concat(decks.filter(d=>!ids.has(d.id)));jset('mz_decks',decks)}
+    if(v){const cloudDecks=normDecks(v.mazos);if(cloudDecks.length){const ids=new Set(cloudDecks.map(d=>d.id));decks=normDecks(cloudDecks.concat(normDecks(decks).filter(d=>!ids.has(d.id))));jset('mz_decks',decks)}
       if(v.stats&&(v.stats.partidas||0)>=(stats.partidas||0)){stats=v.stats;jset('mz_stats',stats)}}
   }catch(e){authMsg='No se pudo leer tu perfil en la nube. Inténtalo de nuevo en un momento.'}
   render();
@@ -500,6 +527,7 @@ async function scryCollection(names){
   return found;
 }
 async function analyzeDeck(d){
+  normDeck(d);
   const cards=parseList(d.list),names=[...new Set(cards.map(c=>c.name))];
   const data=await scryCollection(names);
   const byName={};for(const c of data){byName[c.name.toLowerCase()]=c;if(c.name.includes(' // '))byName[c.name.split(' // ')[0].toLowerCase()]=c}
@@ -523,8 +551,8 @@ async function analyzeDeck(d){
   d.img2=c2.art;d.carta2=c2.carta;d.cmd2Txt=c2.txt;d.cmd2Tipo=c2.tipo;d.cmd2Coste=c2.coste;
   return d;
 }
-const estDeck=d=>d&&d.analysis?Math.max(d.analysis.est||2,(d.analysis.combos||[]).length?4:0):'';
-const deckInfo=d=>d?{id:d.id,nombre:d.name,cmd:d.cmd[0]||'',cmd2:d.cmd[1]||'',bracket:d.bracket||'',est:estDeck(d),gc:d.analysis?d.analysis.gc.length:'',combos:d.analysis?(d.analysis.combos||[]):[],img:d.img||'',img2:d.img2||'',carta:d.carta||'',carta2:d.carta2||'',cmdTxt:d.cmdTxt||'',cmd2Txt:d.cmd2Txt||'',cmdTipo:d.cmdTipo||'',cmd2Tipo:d.cmd2Tipo||'',cmdCoste:d.cmdCoste||'',cmd2Coste:d.cmd2Coste||''}:null;
+const estDeck=d=>{const x=normDeck(d);return x&&x.analysis?Math.max(x.analysis.est||2,x.analysis.combos.length?4:0):''};
+const deckInfo=d=>{const x=normDeck(d);return x?{id:x.id,nombre:x.name,cmd:x.cmd[0]||'',cmd2:x.cmd[1]||'',bracket:x.bracket||'',est:estDeck(x),gc:x.analysis?x.analysis.gc.length:'',combos:x.analysis?x.analysis.combos:[],img:x.img,img2:x.img2,carta:x.carta,carta2:x.carta2,cmdTxt:x.cmdTxt,cmd2Txt:x.cmd2Txt,cmdTipo:x.cmdTipo,cmd2Tipo:x.cmd2Tipo,cmdCoste:x.cmdCoste,cmd2Coste:x.cmd2Coste}:null};
 const LOGROS={primera:'🏆 Primera victoria',uno:'❤️ Ganar a 1 vida',doble:'💀💀 Eliminar a dos en un turno',cmd21:'🛡️ Eliminar con 21 de comandante',diez:'🎲 Jugar 10 partidas',cinco:'👑 Ganar 5 partidas',larga:'⏳ Ganar una partida de más de 1 hora'};
 function eliminacionesMias(){
   const vida={},dmg={},ven={},res=[];
@@ -774,13 +802,13 @@ function sheetHTML(){
     <div class="row" style="margin-top:8px"><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
     ${S.cfg.noche?`<button style="width:100%;margin-top:8px" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Ver clasificación de la noche</button>`:''}`}
   if(k==='decks')return`<h2>🃏 Mis mazos</h2>
-    ${decks.length?decks.map(d=>`<div class="deck">${d.img?`<img class="cmd" src="${esc(d.img)}" alt="">`:''}
-      <b>${esc(d.name)}</b> ${d.bracket?`<span class="badge">Bracket declarado ${esc(d.bracket)}</span>`:''} ${d.analysis?`<span class="badge">Estimado B${estDeck(d)}</span>`:''}
-      <div class="small">Comandante: ${esc(d.cmd.join(' + ')||'sin marcar')}${d.analysis?` · ${d.analysis.total} cartas · ${d.analysis.gc.length} Game Changers${d.analysis.fast.length?' · ⚠️ maná rápido: '+esc(d.analysis.fast.join(', ')):''}${d.analysis.extra.length?' · turnos extra: '+esc(d.analysis.extra.join(', ')):''}`:' · sin analizar'}</div>
-      ${d.analysis&&d.analysis.gc.length?`<div class="small">Game Changers: ${esc(d.analysis.gc.join(', '))}</div>`:''}
-      ${d.analysis&&(d.analysis.combos||[]).length?`<div class="small">⚠️ Combos de 2 cartas: ${esc(d.analysis.combos.join(' · '))} · como mínimo B4</div>`:''}
-      ${d.analysis&&d.analysis.missing.length?`<div class="small">⚠️ No encontradas en Scryfall: ${esc(d.analysis.missing.slice(0,8).join(', '))}</div>`:''}
-      <div class="row" style="margin-top:6px"><button data-a="seldeck" data-v="${esc(d.id)}" class="${d.id===selDeck?'on':''}">${d.id===selDeck?'✓ Elegido':'Elegir'}</button><button data-a="editdeck" data-v="${esc(d.id)}">Editar</button><button data-a="analyzedeck" data-v="${esc(d.id)}">Analizar bracket</button><button class="r" data-a="deldeck" data-v="${esc(d.id)}">Borrar</button></div></div>`).join('')
+    ${normDecks(decks).length?normDecks(decks).map(d=>{const a=d.analysis;return`<div class="deck">${d.img?`<img class="cmd" src="${esc(d.img)}" alt="">`:''}
+      <b>${esc(d.name)}</b> ${d.bracket?`<span class="badge">Bracket declarado ${esc(d.bracket)}</span>`:''} ${a?`<span class="badge">Estimado B${estDeck(d)}</span>`:''}
+      <div class="small">Comandante: ${esc(textosDe(d.cmd).join(' + ')||'sin marcar')}${a?` · ${a.total||0} cartas · ${textosDe(a.gc).length} Game Changers${textosDe(a.fast).length?' · ⚠️ maná rápido: '+esc(textosDe(a.fast).join(', ')):''}${textosDe(a.extra).length?' · turnos extra: '+esc(textosDe(a.extra).join(', ')):''}`:' · sin analizar'}</div>
+      ${a&&textosDe(a.gc).length?`<div class="small">Game Changers: ${esc(textosDe(a.gc).join(', '))}</div>`:''}
+      ${a&&textosDe(a.combos).length?`<div class="small">⚠️ Combos de 2 cartas: ${esc(textosDe(a.combos).join(' · '))} · como mínimo B4</div>`:''}
+      ${a&&textosDe(a.missing).length?`<div class="small">⚠️ No encontradas en Scryfall: ${esc(textosDe(a.missing).slice(0,8).join(', '))}</div>`:''}
+      <div class="row" style="margin-top:6px"><button data-a="seldeck" data-v="${esc(d.id)}" class="${d.id===selDeck?'on':''}">${d.id===selDeck?'✓ Elegido':'Elegir'}</button><button data-a="editdeck" data-v="${esc(d.id)}">Editar</button><button data-a="analyzedeck" data-v="${esc(d.id)}">Analizar bracket</button><button class="r" data-a="deldeck" data-v="${esc(d.id)}">Borrar</button></div></div>`}).join('')
     :'<p class="small">Aún no tienes mazos. Importa el primero pegando la lista de Moxfield.</p>'}
     <h2>🌉 Traer de Moxfield</h2>
     ${MOX_WORKER?`<div class="row"><input class="g" id="moxuser" placeholder="Tu usuario de Moxfield" value="${esc(ls.get('mz_moxuser')||'')}" style="width:auto"><button class="p" data-a="moxsearch" ${moxBusy?'disabled':''}>${moxBusy?'Buscando…':'Buscar mis mazos'}</button></div>
@@ -790,7 +818,7 @@ function sheetHTML(){
     :'<p class="small">Esta opción aún no está activada: falta desplegar el puente gratuito de Moxfield y pegar su dirección en la app. Mientras tanto, importa pegando la lista abajo.</p>'}
     <button class="p" style="width:100%;margin-top:10px" data-a="editdeck" data-v="">＋ Importar pegando la lista</button>
     <p class="small">El bracket estimado es orientativo: cuenta Game Changers, maná rápido permanente y turnos extra según las reglas de diciembre de 2026 (B3: hasta 3 Game Changers, ninguno de maná rápido, máximo 1 turno extra y sin combos de 2 cartas; con combo de 2, como mínimo B4). La intención del mazo también cuenta.</p>`;
-  if(k==='deckedit'){const d=editDeck||{name:'',list:'',cmd:[],bracket:''};const names=[...new Set(parseList(d.list).map(c=>c.name))];
+  if(k==='deckedit'){const bruto=editDeck&&typeof editDeck==='object'?editDeck:{};const d=Object.assign({},bruto,{name:String(bruto.name||''),list:String(bruto.list||''),cmd:textosDe(bruto.cmd).slice(0,2),bracket:bruto.bracket==null?'':String(bruto.bracket)});const names=[...new Set(parseList(d.list).map(c=>c.name))];
     const opts=sel=>`<option value="">— elegir —</option>`+names.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
     return`<h2>${d.id?'Editar mazo':'Importar mazo'}</h2>
     <label>Nombre del mazo</label><input id="deckname" maxlength="40" value="${esc(d.name)}" placeholder="Ej.: Alela control">
@@ -838,6 +866,7 @@ function sheetHTML(){
 }
 let qrFor='',lastFase=null;
 function render(){
+  decks=normDecks(decks);
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
@@ -1099,16 +1128,17 @@ const ACT={
   signout:async()=>{await initAuth();if(window.firebase&&firebase.apps.length)await firebase.auth().signOut();user=null;render()},
   seldeck:v=>{selDeck=v;ls.set('mz_selDeck',v);render()},
   lobbydeck:v=>{selDeck=v;ls.set('mz_selDeck',v);store.tx(s=>{if(s.j[pid])s.j[pid].mazo=deckInfo(deckById(v))})},
-  editdeck:v=>{editDeck=v?JSON.parse(JSON.stringify(deckById(v))):{name:'',list:'',cmd:[],bracket:''};sheet={k:'deckedit'};render()},
-  decknames:()=>{editDeck.name=$('#deckname').value;editDeck.list=$('#decklist').value;render()},
+  editdeck:v=>{const encontrado=v?deckById(v):null;editDeck=encontrado?normDeck(JSON.parse(JSON.stringify(encontrado))):{name:'',list:'',cmd:[],bracket:''};sheet={k:'deckedit'};render()},
+  decknames:()=>{editDeck=editDeck&&typeof editDeck==='object'?editDeck:{name:'',list:'',cmd:[],bracket:''};editDeck.name=$('#deckname')?.value||'';editDeck.list=$('#decklist')?.value||'';editDeck.cmd=textosDe(editDeck.cmd).slice(0,2);render()},
   savedeck:async()=>{
-    editDeck.name=($('#deckname').value||'').trim()||'Mazo sin nombre';
-    editDeck.list=$('#decklist').value;
+    editDeck=editDeck&&typeof editDeck==='object'?editDeck:{name:'',list:'',cmd:[],bracket:''};
+    editDeck.name=($('#deckname')?.value||'').trim()||'Mazo sin nombre';
+    editDeck.list=$('#decklist')?.value||'';
     editDeck.cmd=[$('#cmd1')?.value||'',$('#cmd2')?.value||''].filter(Boolean);
     editDeck.bracket=$('#deckbracket')?.value||'';
     if(!parseList(editDeck.list).length){toast('Pega primero la lista del mazo');return}
     if(!editDeck.id)editDeck.id=uid();
-    const d=editDeck;toast('Analizando con Scryfall…');
+    const d=normDeck(editDeck);toast('Analizando con Scryfall…');
     try{await analyzeDeck(d)}catch(e){toast('Guardado sin analizar: '+e.message)}
     const i=decks.findIndex(x=>x.id===d.id);if(i>=0)decks[i]=d;else decks.push(d);
     selDeck=d.id;ls.set('mz_selDeck',selDeck);saveDecks();
@@ -1117,7 +1147,7 @@ const ACT={
   },
   analyzedeck:async v=>{const d=deckById(v);if(!d)return;toast('Analizando con Scryfall…');
     try{await analyzeDeck(d);saveDecks();toast('Bracket estimado: B'+estDeck(d)+' (orientativo)')}catch(e){toast('No se pudo analizar: '+e.message)}render()},
-  deldeck:v=>{if(confirm('¿Borrar este mazo?')){decks=decks.filter(d=>d.id!==v);if(selDeck===v){selDeck='';ls.set('mz_selDeck','')}saveDecks();render()}},
+  deldeck:v=>{if(confirm('¿Borrar este mazo?')){decks=normDecks(decks).filter(d=>d.id!==String(v??''));if(selDeck===v){selDeck='';ls.set('mz_selDeck','')}saveDecks();render()}},
   search:()=>openSearch(),
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
   mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()},
@@ -1180,7 +1210,7 @@ const ACT={
         for(const c of Object.values(cards)){const nombre=c.card&&c.card.name;if(!nombre)continue;
           lines.push((c.quantity||1)+' '+nombre);if(b==='commanders')cmds.push(nombre)}}
       if(!lines.length)throw new Error('respuesta sin cartas');
-      editDeck.name=$('#deckname').value||j.name||'';editDeck.list=lines.join('\n');editDeck.cmd=cmds.slice(0,2);
+      editDeck=editDeck&&typeof editDeck==='object'?editDeck:{name:'',list:'',cmd:[],bracket:''};editDeck.name=$('#deckname')?.value||j.name||'';editDeck.list=lines.join('\n');editDeck.cmd=textosDe(cmds).slice(0,2);
       editDeck.bracket=$('#deckbracket')?.value||editDeck.bracket||'';
       render();
       /* render() restaura los valores anteriores de los campos: se reaplica lo importado */
@@ -1215,10 +1245,10 @@ const ACT={
       const j=await r.json().catch(()=>({}));
       if(!r.ok||j.error)throw new Error(j.error||('El puente respondió '+r.status));
       if(!j.list||!parseList(j.list).length)throw new Error('El mazo llegó sin cartas.');
-      const prev=decks.find(d=>d.moxId===id);
+      decks=normDecks(decks);const prev=decks.find(d=>d.moxId===id);
       const d=prev||{id:uid()};
       d.moxId=id;d.name=(j.name||'Mazo de Moxfield').slice(0,40);d.list=j.list;
-      d.cmd=(j.commanders||[]).slice(0,2);d.bracket=j.bracket?String(j.bracket):(d.bracket||'');
+      d.cmd=textosDe(j.commanders).slice(0,2);d.bracket=j.bracket?String(j.bracket):(d.bracket||'');normDeck(d);
       try{await analyzeDeck(d)}catch(e){}
       if(!prev)decks.push(d);
       selDeck=d.id;ls.set('mz_selDeck',selDeck);saveDecks();
