@@ -124,12 +124,57 @@ code{word-break:break-all;color:var(--oro2)}
 .dadoanim .dv{font-size:56px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
 .dadoanim .dj.gana{outline:4px solid var(--oro);box-shadow:0 0 34px #e8c46888}
 .quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{flex:1 1 18%;font-size:19px;padding:11px 4px}
+
+html[data-tema=ahorro]{--oro:#d6d6d6;--oro2:#f2f2f2;--vio:#9a9a9a;--fondo:#000;--panel:#050505;--panel2:#0a0a0a;--texto:#f5f5f5;--suave:#c9c9c9;--borde:#3a3a3a;--bg1:#000;--bg2:#000;--btn1:#141414;--btn2:#0d0d0d;--campo:#0a0a0a;--hoja1:#050505;--hoja2:#000;--primtxt:#000}
+html[data-tema=ahorro] body{background:#000}
+html[data-tema=ahorro] *,html[data-tema=ahorro] *::before,html[data-tema=ahorro] *::after{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}
+html[data-tema=ahorro] h1{background:none;-webkit-text-fill-color:#f2f2f2;color:#f2f2f2}
+html[data-tema=ahorro] .card,html[data-tema=ahorro] .deck,html[data-tema=ahorro] .pod{background:#050505;border-color:#333}
+html[data-tema=ahorro] button{background:#141414;border-color:#444;color:#f5f5f5}
+html[data-tema=ahorro] button.p{background:#e8e8e8;border-color:#e8e8e8;color:#000}
+html[data-tema=ahorro] button.r{background:#1a1a1a;border-color:#777;color:#fff}
+html[data-tema=ahorro] button.on{outline-color:#fff}
+html[data-tema=ahorro] input,html[data-tema=ahorro] select,html[data-tema=ahorro] textarea{background:#0a0a0a;border-color:#444}
+html[data-tema=ahorro] .tile{background:#050505!important;background-image:none!important;border-color:#3a3a3a}
+html[data-tema=ahorro] .tile.turn{border-color:#fff;box-shadow:0 0 0 2px #fff!important}
+html[data-tema=ahorro] .tile.act .clk{background:#e8e8e8;color:#000}
+html[data-tema=ahorro] .cmdav img,html[data-tema=ahorro] .deck img.cmd,html[data-tema=ahorro] .res img,html[data-tema=ahorro] .cmdview img{filter:grayscale(1) brightness(.6);border-color:#555}
+html[data-tema=ahorro] .center{background:#050505;border-color:#888;color:#f2f2f2}
+html[data-tema=ahorro] #drag{background:#222;border-color:#888}
+html[data-tema=ahorro] #sheet{background:#000d;backdrop-filter:none}
+html[data-tema=ahorro] #sheet>div,html[data-tema=ahorro] .sheetbar{background:#000;border-color:#555}
+html[data-tema=ahorro] .sheetclose,html[data-tema=ahorro] .bigclose{background:#222;border-color:#bbb}
+html[data-tema=ahorro] #big{background:#000;backdrop-filter:none}
+html[data-tema=ahorro] #toast>div{background:#111;color:#fff;border-color:#666}
+html[data-tema=ahorro] #toast button{background:#333;color:#fff}
+html[data-tema=ahorro] .warn{background:#0d0d0d;border-color:#666;color:#f5f5f5}
+html[data-tema=ahorro] #respbar{background:#111;border-color:#fff}
+html[data-tema=ahorro] .badge,html[data-tema=ahorro] .tags span,html[data-tema=ahorro] .clk{background:#000;border-color:#444}
+html[data-tema=ahorro] .dadofila.gana,html[data-tema=ahorro] .dadoanim .dj.gana{background:#1c1c1c;outline-color:#fff}
+html[data-tema=ahorro] .mullcard.primero{outline-color:#fff}
+html[data-tema=ahorro] #reaccion .emo{filter:none}
+#tutorial{position:fixed;inset:0;z-index:80;background:#05030cd9;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+#tutorial .tutcard{background:linear-gradient(180deg,var(--hoja1),var(--hoja2));border:2px solid var(--oro);border-radius:26px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 18px 50px #000c}
+#tutorial .tuttop{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;color:var(--suave)}
+#tutorial .tutx{min-width:52px;min-height:52px;padding:8px;font-size:20px}
+#tutorial .tutbar{height:10px;background:#0008;border:1px solid var(--borde);border-radius:999px;overflow:hidden;margin:14px 0 6px}
+#tutorial .tutbar i{display:block;height:100%;background:linear-gradient(90deg,var(--oro),var(--vio));border-radius:999px;transition:width .25s ease}
+#tutorial .tutemo{font-size:92px;line-height:1.15;margin:18px 0 6px;letter-spacing:2px}
+#tutorial h2{font-size:27px;margin:8px 0}
+#tutorial .tutfrase{font-size:19px;line-height:1.5;color:#fff;min-height:86px;display:flex;align-items:center;justify-content:center}
+#tutorial .tutnav{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:9px;margin-top:16px}
+#tutorial .tutnav button{min-height:60px;font-size:17px;padding:12px 6px}
+html[data-tema=ahorro] #tutorial{background:#000;backdrop-filter:none}
+html[data-tema=ahorro] #tutorial .tutcard{background:#000;border-color:#888}
+html[data-tema=ahorro] #tutorial .tutbar{background:#000;border-color:#444}
+html[data-tema=ahorro] #tutorial .tutbar i{background:#e8e8e8}
+@media(max-width:380px){#tutorial .tutemo{font-size:72px}#tutorial .tutfrase{font-size:18px}}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
+<div id="app"></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -150,10 +195,56 @@ let code=(params.get('m')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)
 let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false,guest=false;
 let mute=ls.get('mute')==='1';
 let narrador=ls.get('mz_narrador')==='1';
-const TEMAS=[['dorado','👑 Dorado premium','#e8c468'],['violeta','🔮 Violeta arcano','#a855f7'],['esmeralda','🌿 Esmeralda','#10b981'],['carmesi','🩸 Carmesí','#ef4444'],['azul','🌊 Azul profundo','#3b82f6']];
+const TEMAS=[['dorado','👑 Dorado premium','#e8c468'],['violeta','🔮 Violeta arcano','#a855f7'],['esmeralda','🌿 Esmeralda','#10b981'],['carmesi','🩸 Carmesí','#ef4444'],['azul','🌊 Azul profundo','#3b82f6'],['ahorro','⚫ Ahorro · fondo negro','#000000']];
 let tema=TEMAS.some(t=>t[0]===ls.get('mz_tema'))?ls.get('mz_tema'):'dorado';
 function applyTema(){document.documentElement.dataset.tema=tema;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim()||'#0f0d17'}
 applyTema();
+
+/* ---------- tutorial visual de 30 segundos ---------- */
+const TUTORIAL=[
+ ['📱📷🪑','Entra a la mesa','Una persona crea la mesa y los demás se unen escaneando el QR o escribiendo el código.'],
+ ['📱🖥️👥','Elige cómo jugar','Cada uno con su móvil, un solo teléfono central, partida de invitados o sin conexión en un móvil.'],
+ ['🌉🃏📋','Tus mazos','Trae tus mazos de Moxfield con tu usuario o pega la lista: la app marca comandante y bracket.'],
+ ['🃏🎲👑','Mulligans y quién empieza','Antes de jugar, cada uno marca sus mulligans y el d20 decide quién empieza: más alto, más bajo, más cerca del 10 o a mano.'],
+ ['❤️👆⏱️','Tus vidas','Toca − o + para cambiar 1 vida; mantén pulsado para cambiar de 5 en 5.'],
+ ['⚔️👉😱','Ataca arrastrando','Arrastra el botón de ataque hasta un rival, o al centro para hacer daño a todos a la vez.'],
+ ['🛡️👑💥','Daño de comandante','Al atacar a un rival cuentas su daño de comandante: con 21 del mismo, cae.'],
+ ['🧮☠️⚡','Contadores','Toca cualquier casilla para veneno, energía, tesoros, impuesto, tormenta, maná y lo que necesites.'],
+ ['✋⏸️⏱️','¡RESPONDO!','Púlsalo y todos paran: corre tu reloj. Otro puede responder por encima y al soltar vuelve al anterior.'],
+ ['⏭️⏱️🐌','Turno y reloj','Pasa turno con el botón grande; tu reloj solo corre en tu turno y avisa si te eternizas.'],
+ ['➕🔁⚔️','Turnos extra','Encola un turno extra y al pasar repetirás turno sin descuadrar el orden.'],
+ ['⚔️🧮💥','Calculadora de combate','Suma la fuerza de tus atacantes, repártelos entre rivales y aplica todo el daño de golpe.'],
+ ['👏😱🔥','Reacciones','Manda un emoji y aparecerá enorme en las pantallas de los demás.'],
+ ['🎲🔎🃏','Dados y cartas','Tira dados o moneda desde el menú y busca cualquier carta sin salir de la partida: el reloj se pausa.'],
+ ['🎙️💀🗣️','Narradora','Actívala en el menú y anunciará solo las muertes, diciendo quién ha matado a quién.'],
+ ['⭐😈🗳️','MVP y villano','Al acabar la partida, todos votan al MVP y al villano, con resultados en vivo.'],
+ ['🌙👥🏆','Noche y tu grupo','Vincula varias mesas a una Noche de Commander con clasificación, y guarda tu grupo para añadirlo de un toque.'],
+ ['⚫🔋🎨','Temas y ahorro','Cambia el tema en la pantalla inicial; el ⚫ Ahorro pone fondo negro para gastar menos batería en partidas largas.']
+];
+let tutorial=null; /* índice de pantalla o null si está cerrado */
+function abrirTutorial(){tutorial=0;renderTutorial()}
+function cerrarTutorial(){tutorial=null;ls.set('mz_tutorial_visto','1');renderTutorial();render()}
+function renderTutorial(){
+  const box=$('#tutorial');if(!box)return;
+  if(tutorial===null){box.style.display='none';box.innerHTML='';delete box.dataset.paso;return}
+  const i=Math.max(0,Math.min(TUTORIAL.length-1,tutorial));tutorial=i;
+  if(box.dataset.paso===String(i)&&box.style.display==='flex')return;
+  box.dataset.paso=String(i);
+  const [emo,titulo,frase]=TUTORIAL[i],ultima=i===TUTORIAL.length-1;
+  box.innerHTML=`<div class="tutcard">
+    <div class="tuttop"><span>🎓 Tutorial · ${i+1}/${TUTORIAL.length}</span><button class="tutx" data-a="tutskip" aria-label="Cerrar el tutorial">✕</button></div>
+    <div class="tutbar" aria-hidden="true"><i style="width:${Math.round((i+1)/TUTORIAL.length*100)}%"></i></div>
+    <div class="tutemo" aria-hidden="true">${emo}</div>
+    <h2>${titulo}</h2>
+    <p class="tutfrase">${frase}</p>
+    <div class="tutnav">
+      <button data-a="tutprev" ${i?'':'disabled'}>⬅️ Atrás</button>
+      <button data-a="tutskip">Saltar</button>
+      <button class="p" data-a="tutnext">${ultima?'⚔️ ¡A jugar!':'Siguiente ➡️'}</button>
+    </div>
+  </div>`;
+  box.style.display='flex';
+}
 let spectator=params.get('esp')==='1';
 let localMode=params.get('local')==='1';
 let sinRed=!navigator.onLine;
@@ -863,7 +954,7 @@ function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-la
 function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
-  return`<h1>⚔️ Mulligan Zero</h1><p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p>
+  return`<h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">🎓 Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p>
   ${sinRed&&!localMode?`<div class="warn">📴 <b>Sin conexión.</b> Puedes jugar en este móvil como teléfono central, sin internet: contadores, relojes, respondo y turnos extra funcionan en local y la partida se guarda en el móvil.</div>`:''}
   ${localGuardada()&&!code?`<div class="card"><h2>📴 Partida sin conexión guardada</h2><p class="small">Sigue en este móvil tal como la dejaste.</p><div class="row"><button class="p g" data-a="resumelocal">Continuar partida local</button><button data-a="forgetlocal">Borrarla</button></div></div>`:''}
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
@@ -1081,6 +1172,7 @@ function sheetHTML(){
     <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">⚔️ Calculadora de combate</button></div>
     <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="tutorial">🎓 Tutorial</button><button class="g ${tema==='ahorro'?'on':''}" data-a="tema" data-v="${tema==='ahorro'?'dorado':'ahorro'}">${tema==='ahorro'?'👑 Tema dorado':'⚫ Ahorro · fondo negro'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
     <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia y a los mulligans</button>
     <p class="small">Reiniciar pone los contadores a cero y vuelve a los mulligans sin salir de la mesa. Nueva partida vuelve a la sala para cambiar jugadores o mazos.</p>
@@ -1202,6 +1294,7 @@ function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
+  renderTutorial();
   if(sheet&&(!S||(S.fase!=='sala'&&S.fase!=='mulligans')||['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
@@ -1428,6 +1521,11 @@ const ACT={
   color:v=>{joinColor=+v;render()},
   guest:()=>{guest=!guest;render()},
   tema:v=>{if(!TEMAS.some(t=>t[0]===v))return;tema=v;ls.set('mz_tema',v);applyTema();render()},
+  tutorial:()=>abrirTutorial(),
+  tutnext:()=>{if(tutorial===null)return;if(tutorial>=TUTORIAL.length-1)cerrarTutorial();else{tutorial++;renderTutorial()}},
+  tutprev:()=>{if(tutorial>0){tutorial--;renderTutorial()}},
+  tutskip:()=>cerrarTutorial(),
+  tutdismiss:()=>{ls.set('mz_tutorial_visto','1');render()},
   reiniciar:()=>{if(confirm('¿Reiniciar? Contadores a cero y de vuelta a los mulligans, sin salir de esta mesa.')){sheet=null;reiniciar();render()}},
   sortearpods:()=>{
     const txt=$('#podnames')?.value||'';
@@ -1700,7 +1798,7 @@ document.addEventListener('click',e=>{
   if(e.target===$('#sheet')){closeSheet();return}
   const el=e.target.closest('[data-a]');
   if(el&&!el.disabled){
-    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','mute','narrador','search','dosearch','sheet'];
+    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','tutorial','tutnext','tutprev','tutskip','tutdismiss','mute','narrador','search','dosearch','sheet'];
     if(spectator&&S&&!lectura.includes(el.dataset.a))return;
     if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0'].includes(el.dataset.v))return;
     ACT[el.dataset.a]?.(el.dataset.v);
