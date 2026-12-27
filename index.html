@@ -50,6 +50,10 @@ label{display:block;font-size:14px;font-weight:600;color:var(--suave);margin:12p
 .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.bar button{font-size:14px;padding:12px 3px;min-height:56px}
 #sheet{position:fixed;inset:0;background:#05030cb8;backdrop-filter:blur(3px);z-index:40;display:none;align-items:flex-end}
 #sheet>div{background:linear-gradient(180deg,#241c46,#171230 30%);border-top:2px solid var(--oro);border-radius:26px 26px 0 0;width:100%;max-width:560px;margin:0 auto;max-height:90vh;overflow:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000c}
+.sheetbar{position:sticky;top:0;z-index:6;display:flex;justify-content:flex-end;margin:-18px -16px 14px;padding:12px 16px 10px;background:linear-gradient(180deg,#2d2256,#241c46);border-bottom:2px solid var(--oro);border-radius:26px 26px 0 0;box-shadow:0 8px 20px #0008}
+.sheetclose,.bigclose{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;border:2px solid #fff;min-height:58px;min-width:154px;padding:14px 22px;font-size:19px;font-weight:900;letter-spacing:.2px;border-radius:16px;box-shadow:0 6px 20px #000a}
+.bigclose{min-height:64px;min-width:196px;margin-top:22px;font-size:21px}
+button.rematchbtn{width:100%;min-height:68px;padding:18px 20px;font-size:22px;font-weight:900;letter-spacing:.3px;border:2px solid #ffe9b0;border-radius:17px}
 .st{display:flex;align-items:center;gap:9px;margin:7px 0;font-size:16px}.st .g{flex:1;font-size:16px}.st b{min-width:44px;text-align:center;font-size:23px}.st button{width:50px;height:50px;min-height:50px;padding:0;font-size:23px}
 .amt{display:flex;justify-content:center;align-items:center;gap:14px;margin:12px 0}.amt b{font-size:64px;width:104px;text-align:center}.amt button{width:68px;height:68px;min-height:68px;font-size:29px}
 #toast{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:70;max-width:540px;margin:auto}
@@ -84,6 +88,9 @@ details{font-size:14.5px;margin-top:10px;color:var(--suave)}summary{cursor:point
 #ghost img{width:78px;height:56px;object-fit:cover;border-radius:13px;border:3px solid var(--oro);box-shadow:0 8px 24px #000b}
 .badge{display:inline-block;background:#000a;border:1px solid #ffffff33;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;color:#fff}
 code{word-break:break-all;color:var(--oro2)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.seg button{font-size:15px;line-height:1.35;padding:14px 8px}
+.bigresp{width:100%;margin-top:10px;font-size:23px;padding:19px;letter-spacing:.5px}
+.focusbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.focusbar button{padding:10px 13px;min-height:48px}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -106,6 +113,7 @@ let code=(params.get('m')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)
 let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false,guest=false;
 let mute=ls.get('mute')==='1';
 let spectator=params.get('esp')==='1';
+let modoCentral=false;
 let nightData=null,nightCode='',nightOff=null,slowKey='',nightHash='',nightTimer=null;
 
 /* ---------- almacenamiento ---------- */
@@ -150,13 +158,14 @@ function localStore(){
 }
 /* Firebase borra los objetos vacíos: se reponen aquí */
 function norm(s){
-  s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
+  s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
   for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
     for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
   return s;
 }
 
 const esInvitados=()=>!!(S&&S.cfg&&S.cfg.invitados);
+const esCentral=()=>!!(S&&S.cfg&&S.cfg.central);
 
 /* ---------- reglas ---------- */
 const order=s=>Object.keys(s.j).sort((a,b)=>s.j[a].asiento-s.j[b].asiento);
@@ -180,7 +189,7 @@ function fix(s){
 }
 function addLog(s,e){
   const id=store.now().toString(36)+uid().slice(0,4);
-  s.log[id]=Object.assign({t:store.now(),por:pid||'',turno:s.turno?s.turno.n:0,tp:s.turno?s.turno.pid:''},e);
+  s.log[id]=Object.assign({t:store.now(),turno:s.turno?s.turno.n:0,tp:s.turno?s.turno.pid:''},e);if(!s.log[id].por)s.log[id].por=pid||'';
   const k=Object.keys(s.log).sort();while(k.length>250)delete s.log[k.shift()];
 }
 function applyOps(s,ops,sign){
@@ -212,7 +221,7 @@ function undo(id){
   return store.tx(s=>{const e=s.log[id];if(!e||e.undone||!e.ops)return false;applyOps(s,e.ops,-1);e.undone=true;e.t=store.now();fix(s)});
 }
 function undoMine(){
-  const id=Object.keys(S.log).sort().reverse().find(k=>{const e=S.log[k];return e.por===pid&&e.ops&&!e.undone});
+  const id=Object.keys(S.log).sort().reverse().find(k=>{const e=S.log[k];return (esCentral()||e.por===pid)&&e.ops&&!e.undone});
   id?undo(id):toast('No tienes nada que deshacer');
 }
 const bump=(t,field,d)=>{
@@ -246,38 +255,35 @@ function start(){store.tx(s=>{
   s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
   addLog(s,{tipo:'sorteo',a:first});
 })}
-function pass(){const n=S.turno.n;store.tx(s=>{
+function pass(){const n=S.turno.n,old=S.turno.pid,next=nextAlive(S,old);const r=store.tx(s=>{
   if(s.fase!=='juego'||s.pausa||s.turno.n!==n)return false;
-  settle(s);const old=s.turno.pid;s.j[old].ms+=s.cfg.extra*1000;
+  settle(s);s.j[old].ms+=s.cfg.extra*1000;
   for(const p of Object.values(s.j)){p.mana={};p.storm=0}
   s.turno={pid:nextAlive(s,old),n:n+1};s.activo=s.turno.pid;s.turnoDesde=store.now();
-  addLog(s,{tipo:'turno',a:s.turno.pid});
-})}
-function priority(){store.tx(s=>{
-  if(s.fase!=='juego'||s.pausa||s.respuesta)return false;
-  settle(s);s.activo=s.activo===pid?s.turno.pid:pid;
-})}
+  addLog(s,{tipo:'turno',a:s.turno.pid,por:old});
+});if(esCentral())setFocus(next);return r}
 function reanuda(s){if(s.pausa&&s.pausa.t&&s.turnoDesde)s.turnoDesde+=store.now()-s.pausa.t;delete s.pausa;s.desde=store.now()}
 function pause(){store.tx(s=>{
   if(s.fase!=='juego')return false;
   if(s.pausa)reanuda(s);else{settle(s);s.pausa={por:pid,t:store.now()}}
   addLog(s,{tipo:'pausa',on:!!s.pausa});
 })}
-/* «Tengo respuesta»: se para el reloj de todos menos el de quien responde,
+/* «¡RESPONDO!»: se para el reloj de todos menos el de quien responde,
    que pasa a ser el activo (como tener prioridad). Al soltar, el reloj
    vuelve a quien tenía el turno. Si la partida está en pausa manual,
    la pausa manda y ningún reloj corre hasta reanudar. */
-function respuesta(){store.tx(s=>{
+function respuesta(porId){const por=porId||pid;return store.tx(s=>{
   if(s.fase!=='juego')return false;
-  if(s.respuesta&&s.respuesta.por===pid){
+  if(s.respuesta&&(s.respuesta.por===por||s.cfg.central)){
+    const quien=s.respuesta.por;
     settle(s);delete s.respuesta;
     if(s.pausa&&s.pausa.resp)reanuda(s); /* pausa antigua de la versión anterior */
     s.activo=s.turno.pid;s.desde=store.now();
-    addLog(s,{tipo:'respuesta',on:false});
+    addLog(s,{tipo:'respuesta',on:false,por:quien});
   }
   else if(!s.respuesta){
-    settle(s);s.respuesta={por:pid};s.activo=pid;s.desde=store.now();
-    addLog(s,{tipo:'respuesta',on:true});
+    settle(s);s.respuesta={por};s.activo=por;s.desde=store.now();
+    addLog(s,{tipo:'respuesta',on:true,por});
   }
   else return false;
 })}
@@ -330,7 +336,7 @@ function describe(e){
     case'turno':return`Turno de ${a}`;
     case'sorteo':return`Empieza ${a}`;
     case'pausa':return e.on?`${q} pausa los relojes`:`${q} reanuda`;
-    case'respuesta':return e.on?`✋ ${q} tiene respuesta (corre su reloj)`:`${q} suelta la respuesta`;
+    case'respuesta':return e.on?`✋ ¡${q} responde! (corre su reloj)`:`${q} suelta la respuesta`;
     case'tiempo':return`${a} se queda sin tiempo`;
     case'dado':return`${q} tira ${e.k}: ${e.r}`;
     case'ruleta':return`Ruleta de ${q}: sale ${a}`;
@@ -345,7 +351,7 @@ function effects(){
     const sig=e.t+(e.undone?'u':'');if(seen[id]===sig)continue;seen[id]=sig;
     if(first||store.now()-e.t>8000)continue;
     if(e.undone){toast('Deshecho: '+describe(e));continue}
-    if(e.tipo==='turno'||e.tipo==='sorteo'){if(e.a===pid){SND.teToca();toast('¡Te toca!');for(const r of (S.j[pid]?.rec||[]))toast('📌 Recordatorio: '+r)}else SND.turno()}
+    if(e.tipo==='turno'||e.tipo==='sorteo'){if(esCentral()){SND.teToca();toast('Turno de '+name(e.a));for(const r of (S.j[e.a]?.rec||[]))toast('📌 '+name(e.a)+': '+r)}else if(e.a===pid){SND.teToca();toast('¡Te toca!');for(const r of (S.j[pid]?.rec||[]))toast('📌 Recordatorio: '+r)}else SND.turno()}
     else if(SND[e.tipo])SND[e.tipo]();
     if(e.tipo==='ruleta')roulette(e);
     if(e.tipo==='dado'){SND.dado();toast(describe(e))}
@@ -369,7 +375,7 @@ function roulette(e){
     box.innerHTML=`<div style="font-size:70px">🎯</div><div style="color:#fff;background:${COL[S.j[i].c]||COL[7]};border-radius:24px;padding:22px 34px">${esc(S.j[i].n)}</div>`;
     tone(500+k*25,.05,0,'square',.1);
     if(k++<total)setTimeout(step,60+k*k*.6);
-    else{box.insertAdjacentHTML('beforeend','<p style="font-size:18px;margin-top:16px">Toca para cerrar</p>');SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
+    else{box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕ Cerrar</button>');SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
   })();
 }
 
@@ -477,7 +483,7 @@ function eliminacionesMias(){
   return res;
 }
 function recordStats(){
-  if(!S||S.fase!=='fin'||!pid||!S.j[pid]||!S.inicio||esInvitados())return;
+  if(!S||S.fase!=='fin'||!pid||!S.j[pid]||!S.inicio||esInvitados()||esCentral())return;
   const key='mz_rec_'+code+'_'+S.inicio;if(ls.get(key))return;ls.set(key,'1');
   const w=alive(S)[0],me=S.j[pid],cmd=me.mazo?.cmd||'Sin comandante',gane=w===pid;
   stats.partidas=(stats.partidas||0)+1;if(gane)stats.victorias=(stats.victorias||0)+1;
@@ -549,13 +555,17 @@ function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-la
 function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
-  return`<h1>⚔️ Mulligan Zero</h1><p class="s">Cada jugador con su móvil</p>
+  return`<h1>⚔️ Mulligan Zero</h1><p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p>
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
-  ${!DB?'<div class="warn"><b>Modo prueba:</b> sin base de datos solo funciona entre pestañas de este mismo navegador. Para jugar con amigos, pega la dirección abajo.</div>':''}
+  ${!DB?'<div class="warn"><b>Modo prueba:</b> sin base de datos solo funciona entre pestañas de este mismo navegador. Revisa la dirección en Ajustes avanzados, al final de esta pantalla.</div>':''}
   <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}"><label>Color</label>${colors()}
 </div>
-  <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div><button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button><button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
-  :`<button class="p" style="width:100%" data-a="create">${guest?'Crear mesa de invitados':'Crear mesa'}</button>
+  <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
+  :`<label>¿Cómo vais a jugar?</label><div class="seg">
+  <button data-a="mode" data-v="multi" class="${modoCentral?'':'on'}">📱 Cada uno<br>con su teléfono</button>
+  <button data-a="mode" data-v="central" class="${modoCentral?'on':''}">🖥️ Un solo teléfono<br>central</button></div>
+  <p class="small">${modoCentral?'Este móvil va al centro y controla a todos los jugadores: los añades tú en la sala, sin QR ni códigos para los demás.':'Cada jugador entra desde su móvil con el QR o el código de la mesa.'}</p>
+  <button class="p" style="width:100%" data-a="create">${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
   <button style="width:100%;margin-top:8px" class="${guest?'on':''}" data-a="guest">${guest?'✓ Partida de invitados activada':'👥 Partida de invitados'}</button>
   <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
   <label>🌙 Código de noche (opcional, para varias mesas)</label><input id="nightcode" maxlength="6" placeholder="Ej.: K7QX2" style="text-transform:uppercase">
@@ -568,15 +578,15 @@ function home(){
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
-  <details><summary>Cómo activar la cuenta de Google (una sola vez)</summary>
-  <p class="small">1. En console.firebase.google.com abre tu proyecto → Authentication → Empezar → activa el proveedor <b>Google</b>.<br>
-  2. En Authentication → Ajustes → Dominios autorizados, añade <b>mulliganzer0.github.io</b>.<br>
-  3. En la configuración del proyecto (⚙️) añade una app web y copia su objeto de configuración (el que empieza por apiKey). Pégalo aquí abajo y guarda.<br>
-  4. En Realtime Database → Reglas, deja las reglas así y publica:<br>
+</div>`}
+  <div class="card"><details><summary>⚙️ Ajustes avanzados</summary>
+  <p class="small">La base de datos ya viene configurada: no hay que tocar nada aquí salvo que cambies de proyecto de Firebase.</p>
+  <label>Base de datos (dirección de Firebase)</label><input id="db" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(DB)}"><button data-a="savedb" style="margin-top:8px">Guardar</button>
+  <label>Configuración web de Firebase (JSON, para la cuenta de Google)</label><textarea id="fbcfg" placeholder='{"apiKey":"…","authDomain":"…","projectId":"…","appId":"…"}'>${esc(ls.get('mz_fbcfg')||'')}</textarea>
+  <button data-a="savecfg" style="margin-top:8px">Guardar configuración</button>
+  <p class="small">Para activar la cuenta de Google una sola vez: en console.firebase.google.com → Authentication → activa el proveedor <b>Google</b> y añade <b>mulliganzer0.github.io</b> en dominios autorizados. Reglas de Realtime Database:<br>
   <code>{"rules":{"mesas":{"$m":{".read":true,".write":true}},"usuarios":{"$u":{".read":"auth!=null&&auth.uid===$u",".write":"auth!=null&&auth.uid===$u"}}}}</code></p>
-  <label>Configuración web de Firebase (JSON)</label><textarea id="fbcfg" placeholder='{"apiKey":"…","authDomain":"…","projectId":"…","appId":"…"}'>${esc(ls.get('mz_fbcfg')||'')}</textarea>
-  <button data-a="savecfg" style="margin-top:8px">Guardar configuración</button></details></div>`}
-  <div class="card"><label>Base de datos (dirección de Firebase)</label><input id="db" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(DB)}"><button data-a="savedb" style="margin-top:8px">Guardar</button></div>`;
+  </details></div>`;
 }
 const link=()=>location.origin+location.pathname+'?m='+code+(DB?'&db='+encodeURIComponent(DB):'');
 function lobby(){
@@ -584,9 +594,13 @@ function lobby(){
   if(spectator&&!me)return central();
   if(!me)return home()+claim();
   const opt=(k,v,t)=>`<div class="st"><span class="g">${t}</span><button data-a="cfg" data-v="${k}:-1">−</button><b>${S.cfg[k]}</b><button data-a="cfg" data-v="${k}:1">+</button></div>`;
-  return`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace de pantalla central / espectadores</button></div>
-  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?' (tú)':''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>`).join('')}
-  ${esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':`<button data-a="partner" class="${me.par?'on':''}">Tengo dos comandantes</button>
+  const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
+  return`${esCentral()?`<div class="card"><h2>🖥️ Teléfono central</h2><p class="small">Esta partida se controla entera desde este móvil. Añade aquí a todos los jugadores; nadie más tiene que unirse ni escanear nada.</p><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace para espectadores (opcional)</button></div>`
+  :`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace de pantalla central / espectadores</button></div>`}
+  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}`).join('')}
+  ${esCentral()?`${o.length<6?`<label>Añadir jugador</label><div class="row"><input class="g" id="addname" maxlength="14" placeholder="Nombre del jugador" style="width:auto">${esInvitados()?'':`<select class="g" id="adddeck" style="width:auto">${deckOpts('')}</select>`}<button class="p" data-a="addplayer">＋ Añadir</button></div>`:'<p class="small">Mesa completa: 6 jugadores.</p>'}
+  ${esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':'<button data-a="sheet" data-v="decks" style="margin-top:8px">🃏 Gestionar mis mazos</button>'}`
+  :esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':`<button data-a="partner" class="${me.par?'on':''}">Tengo dos comandantes</button>
   <label>Tu mazo</label><select onchange="ACT.lobbydeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${me.mazo&&me.mazo.id===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
   <button data-a="sheet" data-v="decks" style="margin-top:8px">🃏 Gestionar mis mazos</button>`}</div>
   ${esInvitados()?'':rule0()}
@@ -625,14 +639,14 @@ function tile(i,mine){
   const cls=`tile ${mine?'me':''} ${S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''}`;
   const mz=!esInvitados()&&p.mazo&&p.mazo.cmd?p.mazo:null;
   const av=mz?`<button class="cmdav" data-a="cmdcard" data-v="${esc(i)}" aria-label="Ver carta de ${esc(mz.cmd)}${mz.cmd2?' y '+esc(mz.cmd2):''}">${[[mz.cmd,mz.img],[mz.cmd2,mz.img2]].filter(x=>x[0]).map(x=>x[1]?`<img src="${esc(x[1])}" alt="${esc(x[0])}">`:`<span class="ph">🃏</span>`).join('')}</button>`:'';
-  const head=`<div class="nm">${esc(p.n)}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
+  const head=`<div class="nm">${esc(p.n)}${mine&&esCentral()?' 🎮':''}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
   if(!mine)return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}" data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}">${head}<div class="life">${p.vida}</div>${clk}<div class="tags">${tags(p,i)}</div></div>`;
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
 }
 function central(){
   const o=order(S);
-  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${S.respuesta?' · ✋ '+esc(name(S.respuesta.por))+' tiene respuesta':''}</div></div>
+  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${S.respuesta?' · ✋ ¡'+esc(name(S.respuesta.por))+' responde!':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
   ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}</div>`).join('')}</div>`
   :`<div id="grid">${o.map(i=>tile(i)).join('')}</div>`}
@@ -642,17 +656,19 @@ function game(){
   if(spectator&&!S.j[pid])return central();
   const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
   const mine=S.turno.pid===pid;
-  return`<div id="top"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button><div class="g">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b><br>${S.dia?(S.dia==='dia'?'☀️ Día':'🌙 Noche'):''}${!online?' ⚠️ Sin conexión':''}${S.pausa?' ⏸️ En pausa':''}</div><button data-a="pause" class="${S.pausa?'on':''}">${S.pausa?'▶️':'⏸️'}</button></div>
+  return`${esCentral()?`<div class="focusbar"><span class="badge">🖥️ Controlas a</span>${order(S).map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''}>${esc(S.j[i].n)}</button>`).join('')}</div>`:''}
+  <div id="top"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button><div class="g">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b><br>${S.dia?(S.dia==='dia'?'☀️ Día':'🌙 Noche'):''}${!online?' ⚠️ Sin conexión':''}${S.pausa?' ⏸️ En pausa':''}</div><button data-a="pause" class="${S.pausa?'on':''}">${S.pausa?'▶️':'⏸️'}</button></div>
   <div id="grid">${order(S).filter(i=>i!==pid).map(i=>tile(i)).join('')}</div>
   <div class="center" data-drop="*">🌀 Centro: daño a todos</div>${tile(pid,true)}
   <div class="warn slowbar" style="text-align:center;display:none"></div>
-  ${S.respuesta?`<div class="warn" style="text-align:center">✋ ${esc(name(S.respuesta.por))} tiene respuesta · corre su reloj, los demás pausados</div>`:''}
+  ${S.respuesta?`<div class="warn" style="text-align:center">✋ ¡${esc(name(S.respuesta.por))} responde! · corre su reloj, los demás pausados</div>`:''}
   <div class="stormbar"><span>🌩️ Tormenta</span><button data-a="bump" data-v="${esc(pid)}|storm|-1">−</button><span class="big">${me.storm||0}</span><button data-a="bump" data-v="${esc(pid)}|storm|1">+</button>
   ${Object.entries(MANA).map(([m,v])=>`<button class="mchip" data-a="bump" data-v="${esc(pid)}|mana/${m}|1">${v[0]}${me.mana[m]?' '+me.mana[m]:''}</button>`).join('')}</div>
   <p class="small">Tormenta y maná flotante se limpian solos al pasar turno.</p>
-  <div class="bar">${mine?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':S.activo===pid?'<button class="on" data-a="prio">↩️ Devolver</button>':'<button data-a="prio">✋ Prioridad</button>'}
+  <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}
   <button data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button data-a="roulette">🎯 Ruleta</button><button data-a="undomine">↶ Deshacer</button></div>
-  <button style="width:100%;margin-top:8px" class="${S.respuesta&&S.respuesta.por===pid?'on':''}" data-a="respuesta" ${S.respuesta&&S.respuesta.por!==pid?'disabled':''}>${S.respuesta&&S.respuesta.por===pid?'↩️ Soltar la respuesta':'✋ ¡Tengo respuesta!'}</button>`;
+  <button class="bigresp ${S.respuesta?'on':'p'}" data-a="respuesta" ${S.respuesta&&S.respuesta.por!==pid&&!esCentral()?'disabled':''}>${S.respuesta?(esCentral()||S.respuesta.por===pid?'↩️ Soltar respuesta'+(esCentral()&&S.respuesta.por!==pid?' de '+esc(name(S.respuesta.por)):''):'✋ ¡'+esc(name(S.respuesta.por))+' responde!'):'✋ ¡RESPONDO!'}</button>
+  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde: corre su reloj y los demás quedan pausados.':'Corre tu reloj y los demás quedan pausados hasta que sueltes.'}</p>`;
 }
 const stepper=(t,f,label,v)=>`<div class="st"><span class="g">${label}</span><button data-a="bump" data-v="${esc(t)}|${f}|-1">−</button><b>${v||0}</b><button data-a="bump" data-v="${esc(t)}|${f}|1">+</button></div>`;
 const cmdSources=not=>order(S).filter(i=>i!==not).flatMap(i=>S.j[i].par?[[i,S.j[i].n+' (1º)'],[i+'_b',S.j[i].n+' (2º)']]:[[i,S.j[i].n]]);
@@ -665,7 +681,7 @@ function sheetHTML(){
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
     ${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}
     <div class="row"><input class="g" id="cn" maxlength="14" placeholder="Nuevo contador" style="width:auto"><button data-a="custom">Añadir</button></div>
-    <h2>Estado</h2><div class="row"><button data-a="monarch" class="${S.monarca===t?'on':''}">👑 Monarca</button><button data-a="init" class="${S.inic===t?'on':''}">🗡️ Iniciativa</button><button data-a="bless" class="${p.bend?'on':''}">🏙️ Bendición de la ciudad</button>${t===pid?'<button class="r" data-a="concede">Rendirme</button>':''}</div>`;
+    <h2>Estado</h2><div class="row"><button data-a="monarch" class="${S.monarca===t?'on':''}">👑 Monarca</button><button data-a="init" class="${S.inic===t?'on':''}">🗡️ Iniciativa</button><button data-a="bless" class="${p.bend?'on':''}">🏙️ Bendición de la ciudad</button>${t===pid||esCentral()?`<button class="r" data-a="concede">${esCentral()&&t!==pid?'Rendir a '+esc(p.n):'Rendirme'}</button>`:''}${esCentral()&&t!==pid?`<button data-a="focus" data-v="${esc(t)}">🎮 Controlar a ${esc(p.n)}</button>`:''}</div>`;
   if(k==='all'){const mz=S.j[pid].mazo;return`<h2>🌀 Daño a todos tus rivales</h2>${mz&&mz.img?`<img src="${esc(mz.img)}" alt="" style="width:100%;max-height:150px;object-fit:cover;object-position:top;border-radius:14px">`:''}${amountUI()}<p class="s">¿Cuánta vida ganas?</p><div class="row">${['Nada',amount+' vidas',amount*(alive(S).length-1)+' (la suma)'].map((x,n)=>`<button class="g ${gain===n?'on':''}" data-a="gain" data-v="${n}">${x}</button>`).join('')}</div><button class="p" style="width:100%;margin-top:12px" data-a="doall">Atacar</button>`}
   if(k==='one'&&p){const me=S.j[pid];const mz=me.mazo;const art=mz?(sheet.src===pid+'_b'?(mz.img2||mz.img):mz.img):'';
     return`<h2>🛡️ Daño de comandante a ${esc(p.n)}</h2>${art?`<img src="${esc(art)}" alt="" style="width:100%;max-height:170px;object-fit:cover;object-position:top;border-radius:14px">`:''}${mz&&mz.cmd?`<p class="s">Pega ${esc(sheet.src===pid+'_b'&&mz.cmd2?mz.cmd2:mz.cmd)}</p>`:''}${me.par?`<div class="row">${[pid,pid+'_b'].map((s,n)=>`<button class="g ${sheet.src===s?'on':''}" data-a="src" data-v="${esc(s)}">Comandante ${n+1}</button>`).join('')}</div>`:''}${amountUI()}
@@ -679,9 +695,10 @@ function sheetHTML(){
     ${S.cfg.noche?`<div class="row" style="margin-top:8px"><button class="g" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Clasificación de la noche ${esc(S.cfg.noche)}</button></div>`:''}
     <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">📜 Historial</button><button class="g" data-a="day">${S.dia==='dia'?'🌙 Noche':'☀️ Día'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="share">📤 Compartir</button></div>
-    <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">⏭️ Pasar turno por él</button>':''}<button class="g r" data-a="rematch">🔁 Nueva partida</button><button class="g" data-a="leave">Salir</button></div>`;
+    <button class="rematchbtn r" style="margin-top:14px" data-a="rematch">🔄 Nueva partida</button>
+    <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">⏭️ Pasar turno por él</button>':''}<button class="g" data-a="leave">Salir</button></div>`;
   if(k==='reminders'){const rec=S.j[pid]?.rec||[];
-    return`<h2>📌 Mis recordatorios de mantenimiento</h2><p class="small">Te saldrán al empezar tu turno. Ej.: «Robo extra por Phyrexian Arena».</p>
+    return`<h2>📌 Recordatorios de ${esc(name(pid))}</h2><p class="small">Te saldrán al empezar tu turno. Ej.: «Robo extra por Phyrexian Arena».</p>
     ${rec.length?rec.map((r,i)=>`<div class="st"><span class="g">${esc(r)}</span><button data-a="delrec" data-v="${i}">✕</button></div>`).join(''):'<p class="small">Aún no tienes recordatorios.</p>'}
     <div class="row"><input class="g" id="recnew" maxlength="80" placeholder="Nuevo recordatorio" style="width:auto"><button class="p" data-a="addrec">Añadir</button></div>`}
   if(k==='history'){const es=Object.entries(S.log).sort().reverse();let turn=null;
@@ -693,7 +710,8 @@ function sheetHTML(){
     for(const e of Object.values(S.log))if(!e.undone&&e.por&&['dano','cmd'].includes(e.tipo))for(const o of e.ops||[])if(o.p.endsWith('/vida')&&o.d<0&&!o.p.startsWith(`j/${e.por}/`))dmg[e.por]=(dmg[e.por]||0)-o.d;
     const topDmg=order(S).slice().sort((a,b)=>(dmg[b]||0)-(dmg[a]||0))[0],slow=order(S).slice().sort((a,b)=>(S.j[b].usado||0)-(S.j[a].usado||0))[0];
     return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}</div>`).join('')}
-    <div class="row" style="margin-top:12px"><button class="g p" data-a="rematch">🔁 Revancha</button><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
+    <button class="rematchbtn p" style="margin-top:14px" data-a="rematch">🔄 Revancha</button>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
     ${S.cfg.noche?`<button style="width:100%;margin-top:8px" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Ver clasificación de la noche</button>`:''}`}
   if(k==='decks')return`<h2>🃏 Mis mazos</h2>
     ${decks.length?decks.map(d=>`<div class="deck">${d.img?`<img class="cmd" src="${esc(d.img)}" alt="">`:''}
@@ -745,7 +763,9 @@ function sheetHTML(){
       const c=cmdCache[nombre]||{};const img=carta||c.carta||'',texto=txt||c.txt||'',tp=tipo||c.tipo||'',cs=coste||c.coste||'';
       return`<figure>${img?`<img src="${esc(img)}" alt="${esc(nombre)}">`:`<div class="warn">${c.error?'No se pudo cargar la carta: '+esc(c.error):'Cargando carta de Scryfall…'}</div>`}
       <figcaption><b>${esc(nombre)}</b>${cs?' <span class="small">'+esc(cs)+'</span>':''}${tp?`<div class="small">${esc(tp)}</div>`:''}${texto?`<div class="oracle">${esc(texto)}</div>`:''}</figcaption></figure>`}).join('')}</div>
-    <p class="small">Datos e imágenes de Scryfall. Toca fuera o la ✕ para cerrar.</p>`}
+    <p class="small">Datos e imágenes de Scryfall. Toca fuera o el botón «✕ Cerrar» de arriba para cerrar.</p>`}
+  if(k==='responde')return`<h2>✋ ¿Quién responde?</h2><p class="small">Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.</p>
+    ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">✋ ¡${esc(S.j[i].n)} responde!</button>`).join('')}`;
   if(k==='noche')return nightHTML();
   if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
@@ -753,10 +773,10 @@ function sheetHTML(){
 let qrFor='';
 function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
-  const keep={};for(const id of['nm','cd','db','cn','otros','deckname','decklist','searchq','fbcfg','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','nightcode','nightview','nightlink']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
+  const keep={};for(const id of['nm','cd','db','cn','otros','deckname','decklist','searchq','fbcfg','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','nightcode','nightview','nightlink','addname','adddeck']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
   if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search','noche'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
-    if(h){sh.innerHTML=`<div><button data-a="close" style="float:right">✕</button>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
+    if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
   const q=$('#qr');
@@ -769,7 +789,9 @@ function render(){
 /* ---------- mesa ---------- */
 const who=()=>DB?ls:ss;
 function myName(){const n=($('#nm')?.value||'').trim().slice(0,14);if(!n){toast('Escribe tu nombre');return null}ls.set('nombre',n);return n}
-const player=(n,seat,inv)=>({n,c:joinColor,rec:jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,mazo:inv?null:deckInfo(deckById(selDeck))});
+const player=(n,seat,inv,opts={})=>{const d=inv?null:deckInfo(deckById(opts.deck!==undefined?opts.deck:selDeck));
+  return{n,c:opts.c!==undefined?opts.c:joinColor,rec:opts.rec||jget('mz_recatorios',[]),asiento:seat,vida:40,ms:0,par:!!(d&&d.cmd2),mazo:d,dmg:{},mana:{},custom:{}}};
+function setFocus(i){if(!S||!S.j[i])return;pid=i;who().set('pid_'+code,i);saveSession();render()}
 async function connect(){if(!store)store=DB?await fireStore(DB):localStore()}
 function watch(){
   store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search','noche'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
@@ -782,7 +804,7 @@ async function create(){
     if(noche)await ensureNight(noche);
     code=genCode();
     pid=uid();who().set('pid_'+code,pid);
-    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,noche:noche||null},j:{[pid]:player(n,1,guest)}});
+    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,noche:noche||null},j:{[pid]:player(n,1,guest)}});
     saveSession();watch();
     if(noche)toast('🌙 Mesa vinculada a la noche '+noche);
   }catch(e){toast('No se ha podido crear. Revisa la base de datos y sus reglas.')}
@@ -791,6 +813,7 @@ async function join(){
   const n=myName();if(!n)return;
   try{await connect();const v=await store.get(code);
     if(!v){toast('No existe esa mesa');return}
+    if(v.cfg&&v.cfg.central){toast('🖥️ Esa mesa se juega desde un solo teléfono central');spectator=true;watch();return}
     if(!S){watch()}
     if(v.fase!=='sala'){return}
     const same=Object.keys(v.j||{}).find(i=>v.j[i].n.toLowerCase()===n.toLowerCase());
@@ -913,7 +936,7 @@ document.addEventListener('visibilitychange',()=>{wake();render()});
 /* ---------- toques ---------- */
 const toggle=(key,t,txt)=>play('otro',[{p:key,from:S[key]??null,to:S[key]===t?null:t}],{a:t||'',txt});
 const ACT={
-  create,join,share,start,pass,prio:priority,pause,undomine:undoMine,rematch:()=>{if(confirm('¿Terminar y volver a la sala?')){sheet=null;rematch()}},
+  create,join,share,start,pass,pause,undomine:undoMine,rematch:()=>{if(confirm('¿Terminar y volver a la sala?')){sheet=null;rematch()}},
   force:()=>{if(confirm('¿Pasar el turno de otro jugador?')){sheet=null;pass();render()}},
   code:()=>{const c=($('#cd').value||'').toUpperCase().trim();if(c){code=c;render()}},
   savedb:()=>{const u=$('#db').value.trim();if(u&&!validDb(u)){toast('Esa dirección no es de Firebase Realtime Database');return}ls.set('db',u);location.href=location.pathname},
@@ -939,7 +962,7 @@ const ACT={
   init:()=>toggle('inic',sheet.t,'cambia la iniciativa'),
   bless:()=>{const t=sheet.t;play('otro',[{p:`j/${t}/bend`,from:!!S.j[t].bend,to:!S.j[t].bend}],{a:t,txt:'bendición de '+name(t)})},
   day:()=>play('otro',[{p:'dia',from:S.dia??null,to:S.dia==='dia'?'noche':'dia'}],{txt:S.dia==='dia'?'se hace de noche':'se hace de día'}),
-  concede:()=>{if(confirm('¿Seguro que te rindes?')){sheet=null;play('otro',[{p:`j/${pid}/rendido`,from:false,to:true}],{a:pid,txt:'se rinde'})}},
+  concede:()=>{const t=sheet&&sheet.t?sheet.t:pid;if(confirm(esCentral()&&t!==pid?'¿Rendir a '+name(t)+'?':'¿Seguro que te rindes?')){sheet=null;play('otro',[{p:`j/${t}/rendido`,from:false,to:true}],{a:t,txt:'se rinde'})}},
   undo:v=>undo(v),
   amt:v=>{amount=Math.max(1,amount+ +v);render();const o=$('#otros');if(o)o.value=amount},
   gain:v=>{gain=+v;render()},
@@ -957,7 +980,7 @@ const ACT={
       box.innerHTML=`<div style="font-size:70px">${v==='moneda'?'🪙':'🎲'}</div><div>${k<14?muestra:r}</div><p style="font-size:18px">${esc(v)}</p>`;
       tone(500+k*30,.04,0,'square',.08);
       if(k++<14)setTimeout(step,55+k*7);
-      else{spin=false;box.insertAdjacentHTML('beforeend','<p style="font-size:18px;margin-top:14px">Toca para cerrar</p>');
+      else{spin=false;box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕ Cerrar</button>');
         store.tx(s=>{addLog(s,{tipo:'dado',k:v,r})});
         setTimeout(()=>{if(!spin)box.style.display='none'},4000)}
     })();
@@ -995,7 +1018,26 @@ const ACT={
   search:()=>openSearch(),
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
   mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()},
-  respuesta:()=>respuesta(),
+  respuesta:()=>{
+    if(esCentral()&&!S.respuesta){sheet={k:'responde'};render();return}
+    const volver=S.turno.pid;respuesta();
+    if(esCentral())setFocus(volver);
+  },
+  respondecomo:v=>{sheet=null;respuesta(v);setFocus(v)},
+  mode:v=>{modoCentral=v==='central';render()},
+  focus:v=>{sheet=null;setFocus(v)},
+  addplayer:()=>{
+    const n=($('#addname')?.value||'').trim().slice(0,14);
+    if(!n){toast('Escribe el nombre del jugador');return}
+    if(Object.values(S.j).some(p=>p.n.toLowerCase()===n.toLowerCase())){toast('Ya hay un jugador con ese nombre');return}
+    const deck=$('#adddeck')?.value||'',id=uid();
+    store.tx(s=>{if(s.fase!=='sala'||Object.keys(s.j).length>=6)return false;
+      const used=Object.values(s.j).map(x=>x.c);
+      const c=COL.findIndex((_,i)=>!used.includes(i));
+      s.j[id]=player(n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!s.cfg.invitados,{deck,c:c<0?7:c,rec:[]})});
+  },
+  playerdeck:(i,v)=>store.tx(s=>{if(s.j[i]){s.j[i].mazo=deckInfo(deckById(v));s.j[i].par=!!(s.j[i].mazo&&s.j[i].mazo.cmd2)}}),
+  partnerplayer:v=>store.tx(s=>{if(s.j[v])s.j[v].par=!s.j[v].par}),
   shareresumen:()=>shareResumen(),
   createnight:()=>createNight(),
   viewnight:()=>openNight($('#nightview')?.value),
