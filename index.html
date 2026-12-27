@@ -14,11 +14,11 @@ body{background:radial-gradient(circle at 50% -10%,#2b2250,#0f0d17 60%) fixed;co
 #app{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom))}
 h1{font-size:30px;text-align:center;margin:24px 0 4px;letter-spacing:1px}h2{font-size:17px;margin:16px 0 8px}
 p.s{opacity:.7;text-align:center;font-size:14px;margin-bottom:14px}
-button,input,select{font:inherit;color:inherit;border:0;border-radius:12px}
+button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:12px}
 button{background:#2c2744;padding:11px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
 button:active{filter:brightness(1.4)}button:disabled{opacity:.35}
 button.p{background:linear-gradient(135deg,#8b5cf6,#d946ef)}button.r{background:#7f1d1d}button.on{outline:3px solid #facc15}
-input,select{background:#1d1930;padding:12px;width:100%;-webkit-user-select:text;user-select:text}
+input,select,textarea{background:#1d1930;padding:12px;width:100%;-webkit-user-select:text;user-select:text}
 label{display:block;font-size:13px;opacity:.75;margin:10px 0 4px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.g{flex:1}
 .card{background:#1a1629cc;border:1px solid #ffffff14;border-radius:18px;padding:14px;margin:10px 0}
@@ -51,6 +51,13 @@ label{display:block;font-size:13px;opacity:.75;margin:10px 0 4px}
 #qr{background:#fff;padding:14px;border-radius:16px;width:max-content;margin:10px auto;min-height:40px;color:#111}
 .code{font-size:36px;font-weight:800;text-align:center;letter-spacing:8px}
 .warn{background:#7c2d12;border-radius:12px;padding:10px;font-size:13px;margin:8px 0}
+textarea{width:100%;min-height:110px;padding:12px;-webkit-user-select:text;user-select:text}
+.small{font-size:13px;opacity:.8}.deck{border:1px solid #ffffff22;border-radius:14px;padding:10px;margin:8px 0}
+.deck img.cmd{width:100%;max-height:150px;object-fit:cover;object-position:top;border-radius:10px}
+.tile .cmdn{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff14}.res img{width:64px;border-radius:6px}
+details{font-size:13px;margin-top:8px}summary{cursor:pointer;font-weight:700}
+.badge{display:inline-block;background:#0008;border-radius:8px;padding:1px 7px;font-size:12px}
 </style>
 </head>
 <body>
@@ -68,7 +75,7 @@ const validDb=u=>/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebas
 const params=new URLSearchParams(location.search);
 let DB=validDb(params.get('db'))?params.get('db'):ls.get('db')||'https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app';
 let code=(params.get('m')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false;
+let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false,guest=false;
 let mute=ls.get('mute')==='1';
 
 /* ---------- almacenamiento ---------- */
@@ -78,7 +85,7 @@ async function fireStore(url){
     await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
     await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
   }
-  if(!firebase.apps.length)firebase.initializeApp({databaseURL:url});
+  if(!firebase.apps.length)firebase.initializeApp(Object.assign({},fbConfig()||{},{databaseURL:url}));
   const db=firebase.database();let off=0,ref=null;
   db.ref('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
   db.ref('.info/connected').on('value',s=>{online=!!s.val();render()});
@@ -105,11 +112,13 @@ function localStore(){
 }
 /* Firebase borra los objetos vacíos: se reponen aquí */
 function norm(s){
-  s.cfg=s.cfg||{min:25,vida:40,extra:0};s.j=s.j||{};s.log=s.log||{};
-  for(const p of Object.values(s.j)){p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
+  s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.j=s.j||{};s.log=s.log||{};
+  for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
     for(const k of['veneno','energia','exp','tax','anillo','mazmorra'])p[k]=p[k]||0}
   return s;
 }
+
+const esInvitados=()=>!!(S&&S.cfg&&S.cfg.invitados);
 
 /* ---------- reglas ---------- */
 const order=s=>Object.keys(s.j).sort((a,b)=>s.j[a].asiento-s.j[b].asiento);
@@ -286,7 +295,7 @@ function effects(){
   const dead=new Set(order(S).filter(i=>why(S.j[i])));
   for(const i of dead)if(!wasDead.has(i)&&!first){SND.eliminado();toast(`${name(i)} eliminado: ${why(S.j[i])}`)}
   wasDead=dead;
-  if(S.fase==='fin'&&!wasFin&&!first){SND.victoria();sheet={k:'fin'}}
+  if(S.fase==='fin'){recordStats();if(!wasFin&&!first){SND.victoria();sheet={k:'fin'}}}
   if(S.fase==='juego'&&sheet?.k==='fin')sheet=null;
   wasFin=S.fase==='fin';
 }
@@ -302,15 +311,146 @@ function roulette(e){
   })();
 }
 
+/* ---------- V2: perfil, mazos, brackets, buscador, estadísticas ---------- */
+const FAST=['Ancient Tomb','Chrome Mox',"Gaea's Cradle",'Gemstone Caverns','Grim Monolith',"Lion's Eye Diamond",'Mana Vault',"Mishra's Workshop",'Mox Amber','Mox Diamond','Mox Opal',"Serra's Sanctum"];
+const jget=(k,d)=>{try{return JSON.parse(ls.get(k))??d}catch(e){return d}};
+const jset=(k,v)=>ls.set(k,JSON.stringify(v));
+let decks=jget('mz_decks',[]),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
+let selDeck=ls.get('mz_selDeck')||'',user=null,authMsg='',searchRes=[],searchMsg='',searchPaused=false,editDeck=null;
+const deckById=id=>decks.find(d=>d.id===id);
+function saveDecks(){jset('mz_decks',decks);cloudSave()}
+function saveStats(){jset('mz_stats',stats);cloudSave()}
+const FB_DEFAULT={apiKey:"AIzaSyC5p6uekECCI-aIJkNAHmYeiZFx6brz_Ck",authDomain:"mulliganzer0.firebaseapp.com",databaseURL:"https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mulliganzer0",storageBucket:"mulliganzer0.firebasestorage.app",messagingSenderId:"248959428255",appId:"1:248959428255:web:706aef6fccb31d6674e4aa"};
+function fbConfig(){const c=jget('mz_fbcfg',null);return c&&c.apiKey?c:FB_DEFAULT}
+async function cloudSave(){
+  if(!user||!window.firebase||!firebase.apps.length)return;
+  try{await firebase.database().ref('usuarios/'+user.uid).update({mazos:decks,stats,nombre:user.displayName||''})}catch(e){authMsg='No se pudo guardar en la nube: '+e.message}
+}
+async function cloudLoad(){
+  if(!user)return;
+  try{const v=(await firebase.database().ref('usuarios/'+user.uid).once('value')).val();
+    if(v){const cloudDecks=Array.isArray(v.mazos)?v.mazos:Object.values(v.mazos||{});if(cloudDecks.length){const ids=new Set(cloudDecks.map(d=>d.id));decks=cloudDecks.concat(decks.filter(d=>!ids.has(d.id)));jset('mz_decks',decks)}
+      if(v.stats&&(v.stats.partidas||0)>=(stats.partidas||0)){stats=v.stats;jset('mz_stats',stats)}}
+    else cloudSave();
+  }catch(e){authMsg='No se pudo leer tu perfil en la nube. Revisa las reglas de Firebase (ver instrucciones).'}
+  render();
+}
+async function initAuth(){
+  const cfg=fbConfig();if(!cfg)return false;
+  try{
+    if(!window.firebase)await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+    if(!firebase.apps.length)firebase.initializeApp(Object.assign({},cfg,{databaseURL:cfg.databaseURL||DB}));
+    firebase.auth().onAuthStateChanged(u=>{user=u;if(u)cloudLoad();render()});
+    return true;
+  }catch(e){authMsg='No se pudo cargar Firebase Auth: '+e.message;return false}
+}
+async function signIn(){
+  if(!fbConfig()){authMsg='Primero pega tu configuración web de Firebase (ver instrucciones de abajo).';render();return}
+  if(!await initAuth()){render();return}
+  try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+  catch(e){authMsg='No se pudo entrar con Google ('+(e.code||e.message)+'). Activa Authentication → Google en la consola de Firebase y añade mulliganzer0.github.io en dominios autorizados.';render()}
+}
+function parseList(txt){
+  const out=[];let side=false;
+  for(let line of String(txt||'').split(/\n/)){
+    line=line.trim();if(!line)continue;
+    if(/^(sideboard|maybeboard|considering)/i.test(line)){side=true;continue}
+    if(/^(commander|companion|deck|mainboard)/i.test(line)){side=false;continue}
+    if(side)continue;
+    const m=line.match(/^(\d+)\s*x?\s+(.+)$/);let name=m?m[2]:line;
+    name=name.replace(/\s*\([A-Za-z0-9]{2,6}\)\s*\S*\s*$/,'').replace(/\s*\*[A-Z]\*\s*$/,'').trim();
+    if(name)out.push({n:m?+m[1]:1,name});
+  }
+  return out;
+}
+async function scryCollection(names){
+  const found=[];
+  for(let i=0;i<names.length;i+=75){
+    const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({identifiers:names.slice(i,i+75).map(name=>({name}))})});
+    if(!r.ok)throw new Error('Scryfall respondió '+r.status);
+    const j=await r.json();found.push(...(j.data||[]));
+  }
+  return found;
+}
+async function analyzeDeck(d){
+  const cards=parseList(d.list),names=[...new Set(cards.map(c=>c.name))];
+  const data=await scryCollection(names);
+  const byName={};for(const c of data){byName[c.name.toLowerCase()]=c;if(c.name.includes(' // '))byName[c.name.split(' // ')[0].toLowerCase()]=c}
+  const gc=[],fast=[],extra=[],missing=[];
+  for(const n of names){const c=byName[n.toLowerCase()];if(!c){missing.push(n);continue}
+    if(c.game_changer)gc.push(c.name);
+    if(FAST.includes(c.name))fast.push(c.name);
+    const txt=(c.oracle_text||'')+' '+((c.card_faces||[]).map(f=>f.oracle_text||'').join(' '));
+    if(/extra turn/i.test(txt)&&!/skip/i.test(txt))extra.push(c.name);
+  }
+  let est=2;
+  if(gc.length>6||fast.length>3)est=5;else if(gc.length>3||fast.length>0||extra.length>1)est=4;else if(gc.length>0)est=3;
+  d.analysis={gc,fast,extra,missing,est,total:cards.reduce((a,c)=>a+c.n,0),fecha:Date.now()};
+  const cmd=byName[(d.cmd[0]||'').toLowerCase()];
+  d.img=cmd?((cmd.image_uris||(cmd.card_faces||[])[0]?.image_uris||{}).art_crop||''):'';
+  return d;
+}
+const deckInfo=d=>d?{id:d.id,nombre:d.name,cmd:d.cmd[0]||'',cmd2:d.cmd[1]||'',bracket:d.bracket||'',est:d.analysis?d.analysis.est:'',gc:d.analysis?d.analysis.gc.length:'',img:d.img||''}:null;
+function recordStats(){
+  if(!S||S.fase!=='fin'||!pid||!S.j[pid]||!S.inicio||esInvitados())return;
+  const key='mz_rec_'+code+'_'+S.inicio;if(ls.get(key))return;ls.set(key,'1');
+  const w=alive(S)[0],cmd=S.j[pid].mazo?.cmd||'Sin comandante';
+  stats.partidas=(stats.partidas||0)+1;if(w===pid)stats.victorias=(stats.victorias||0)+1;
+  stats.porComandante=stats.porComandante||{};
+  const ck=encodeURIComponent(cmd);const e=stats.porComandante[ck]=stats.porComandante[ck]||{partidas:0,victorias:0};
+  e.partidas++;if(w===pid)e.victorias++;
+  saveStats();
+}
+async function doSearch(q){
+  searchMsg='Buscando…';searchRes=[];render();
+  try{const r=await fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(q)+'&unique=cards&order=name');
+    if(r.status===404){searchMsg='Sin resultados para esa búsqueda.';render();return}
+    if(!r.ok)throw new Error('Scryfall respondió '+r.status);
+    const j=await r.json();searchRes=(j.data||[]).slice(0,20);searchMsg=j.total_cards>20?('Mostrando 20 de '+j.total_cards+'. Afina la búsqueda.'):'';
+  }catch(e){searchMsg='No se pudo buscar: '+e.message}
+  render();
+}
+function openSearch(){
+  sheet={k:'search'};
+  if(S&&S.fase==='juego'&&!S.pausa){searchPaused=true;pause()}else searchPaused=false;
+  render();
+}
+function closeSheet(){
+  const resume=searchPaused&&sheet?.k==='search';sheet=null;searchPaused=false;
+  if(resume&&S&&S.fase==='juego'&&S.pausa)pause();
+  render();
+}
+
 /* ---------- pantallas ---------- */
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-label="Color ${i+1}" data-a="color" data-v="${i}" class="${i===joinColor?'on':''}" style="background:${c}"></button>`).join('')}</div>`}
 function home(){
+  const inv=guest||esInvitados();
   return`<h1>⚔️ Mulligan Zero</h1><p class="s">Cada jugador con su móvil</p>
   ${!DB?'<div class="warn"><b>Modo prueba:</b> sin base de datos solo funciona entre pestañas de este mismo navegador. Para jugar con amigos, pega la dirección abajo.</div>':''}
   <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}"><label>Color</label>${colors()}</div>
   <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div><button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`
-  :`<button class="p" style="width:100%" data-a="create">Crear mesa</button><label>¿Te han pasado un código?</label><div class="row"><input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Entrar</button></div>`}</div>
+  :`<button class="p" style="width:100%" data-a="create">${guest?'Crear mesa de invitados':'Crear mesa'}</button>
+  <button style="width:100%;margin-top:8px" class="${guest?'on':''}" data-a="guest">${guest?'✓ Partida de invitados activada':'👥 Partida de invitados'}</button>
+  <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
+  <label>¿Te han pasado un código?</label><div class="row"><input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Entrar</button></div>`}</div>
+  ${inv?'<div class="card"><h2>👥 Partida de invitados</h2><p class="small">Sin mazos, sin regla cero y sin cuenta. Solo tu nombre, tu color y a jugar.</p></div>':`<div class="card"><label>Tu mazo para esta partida</label><select id="seldeck" onchange="ACT.seldeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===selDeck?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
+  <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">🃏 Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">📊 Estadísticas</button><button class="g" data-a="search">🔎 Cartas</button></div></div>`}
+  ${inv?'':`<div class="card"><h2>Cuenta de Google (opcional)</h2>
+  ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
+  :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
+  ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
+  <details><summary>Cómo activar la cuenta de Google (una sola vez)</summary>
+  <p class="small">1. En console.firebase.google.com abre tu proyecto → Authentication → Empezar → activa el proveedor <b>Google</b>.<br>
+  2. En Authentication → Ajustes → Dominios autorizados, añade <b>mulliganzer0.github.io</b>.<br>
+  3. En la configuración del proyecto (⚙️) añade una app web y copia su objeto de configuración (el que empieza por apiKey). Pégalo aquí abajo y guarda.<br>
+  4. En Realtime Database → Reglas, deja las reglas así y publica:<br>
+  <code>{"rules":{"mesas":{"$m":{".read":true,".write":true}},"usuarios":{"$u":{".read":"auth!=null&&auth.uid===$u",".write":"auth!=null&&auth.uid===$u"}}}}</code></p>
+  <label>Configuración web de Firebase (JSON)</label><textarea id="fbcfg" placeholder='{"apiKey":"…","authDomain":"…","projectId":"…","appId":"…"}'>${esc(ls.get('mz_fbcfg')||'')}</textarea>
+  <button data-a="savecfg" style="margin-top:8px">Guardar configuración</button></details></div>`}
   <div class="card"><label>Base de datos (dirección de Firebase)</label><input id="db" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(DB)}"><button data-a="savedb" style="margin-top:8px">Guardar</button></div>`;
 }
 const link=()=>location.origin+location.pathname+'?m='+code+(DB?'&db='+encodeURIComponent(DB):'');
@@ -320,9 +460,19 @@ function lobby(){
   const opt=(k,v,t)=>`<div class="st"><span class="g">${t}</span><button data-a="cfg" data-v="${k}:-1">−</button><b>${S.cfg[k]}</b><button data-a="cfg" data-v="${k}:1">+</button></div>`;
   return`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button></div>
   <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?' (tú)':''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>`).join('')}
-  <button data-a="partner" class="${me.par?'on':''}">Tengo dos comandantes</button></div>
+  ${esInvitados()?'<p class="small">👥 Partida de invitados: sin mazos ni regla cero.</p>':`<button data-a="partner" class="${me.par?'on':''}">Tengo dos comandantes</button>
+  <label>Tu mazo</label><select onchange="ACT.lobbydeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${me.mazo&&me.mazo.id===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
+  <button data-a="sheet" data-v="decks" style="margin-top:8px">🃏 Gestionar mis mazos</button>`}</div>
+  ${esInvitados()?'':rule0()}
   <div class="card">${opt('min','min','Minutos por jugador')}${opt('vida','vida','Vidas iniciales')}${opt('extra','extra','Segundos extra por turno')}</div>
   <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>Sortear quién empieza y jugar</button>`;
+}
+function rule0(){
+  const o=order(S),bs=o.map(i=>+(S.j[i].mazo?.bracket||S.j[i].mazo?.est||0)).filter(Boolean);
+  const diff=bs.length>1?Math.max(...bs)-Math.min(...bs):0;
+  return`<div class="card"><h2>🤝 Regla cero</h2>${o.map(i=>{const m=S.j[i].mazo;return`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px"><b>${esc(S.j[i].n)}</b>${m?` · ${esc(m.cmd||m.nombre)}${m.cmd2?' + '+esc(m.cmd2):''}`:' · sin mazo elegido'}</span><span class="badge">${m&&(m.bracket||m.est)?'Bracket '+(m.bracket||m.est):'?'}</span></div>`}).join('')}
+  ${diff>=2?`<div class="warn">⚠️ Hay ${diff} brackets de diferencia entre mazos. Habladlo antes de empezar: puede salir una partida muy desigual.</div>`:''}
+  <p class="small">Bracket orientativo: lo declara cada jugador y la app lo contrasta contando Game Changers.</p></div>`;
 }
 function claim(){
   const o=order(S);if(!o.length)return'';
@@ -341,7 +491,7 @@ function tags(p,i){
 function tile(i,mine){
   const p=S.j[i],w=why(p);
   const cls=`tile ${mine?'me':''} ${S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''}`;
-  const head=`<div class="nm">${esc(p.n)}${w?' · '+w:''}</div>`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
+  const head=`<div class="nm">${esc(p.n)}${w?' · '+w:''}</div>${!esInvitados()&&p.mazo&&p.mazo.cmd?`<div class="cmdn">${esc(p.mazo.cmd)}${p.mazo.bracket||p.mazo.est?' · B'+esc(p.mazo.bracket||p.mazo.est):''}</div>`:''}`,clk=`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
   if(!mine)return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}" data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}">${head}<div class="life">${p.vida}</div>${clk}<div class="tags">${tags(p,i)}</div></div>`;
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
@@ -359,7 +509,7 @@ const stepper=(t,f,label,v)=>`<div class="st"><span class="g">${label}</span><bu
 const cmdSources=not=>order(S).filter(i=>i!==not).flatMap(i=>S.j[i].par?[[i,S.j[i].n+' (1º)'],[i+'_b',S.j[i].n+' (2º)']]:[[i,S.j[i].n]]);
 const amountUI=()=>`<div class="amt"><button data-a="amt" data-v="-5">−5</button><button data-a="amt" data-v="-1">−</button><b>${amount}</b><button data-a="amt" data-v="1">+</button><button data-a="amt" data-v="5">+5</button></div>`;
 function sheetHTML(){
-  const k=sheet.k,t=sheet.t,p=t&&S.j[t];
+  const k=sheet.k,t=sheet.t,p=t&&S?S.j[t]:null;
   if(k==='player'&&p)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
     <h2>🛡️ Daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
     <h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
@@ -372,6 +522,7 @@ function sheetHTML(){
     <button style="width:100%" class="${others?'on':''}" data-a="others">También daño normal a los demás</button>${others?`<label>Daño a cada uno de los demás</label><input id="otros" type="number" inputmode="numeric" value="${amount}">`:''}
     <button class="p" style="width:100%;margin-top:12px" data-a="doone">Atacar</button><button style="width:100%;margin-top:8px" data-a="open" data-v="${esc(t)}">Otros cambios a ${esc(p.n)}</button>`}
   if(k==='menu')return`<h2>Menú</h2><div class="row">${['d6','d20','moneda'].map(d=>`<button class="g" data-a="dice" data-v="${d}">🎲 ${d}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="search">🔎 Buscar carta</button>${esInvitados()?'':'<button class="g" data-a="sheet" data-v="rule0">🤝 Regla cero</button>'}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">📜 Historial</button><button class="g" data-a="day">${S.dia==='dia'?'🌙 Noche':'☀️ Día'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="share">📤 Compartir</button></div>
     <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">⏭️ Pasar turno por él</button>':''}<button class="g r" data-a="rematch">🔁 Nueva partida</button><button class="g" data-a="leave">Salir</button></div>`;
@@ -382,16 +533,50 @@ function sheetHTML(){
       return h+`<div class="log ${e.undone?'u':''}">${esc(describe(e))}</div>`}).join('')}
   if(k==='fin'){const w=alive(S)[0],dmg={};
     for(const e of Object.values(S.log))if(!e.undone&&e.por&&['dano','cmd'].includes(e.tipo))for(const o of e.ops||[])if(o.p.endsWith('/vida')&&o.d<0&&!o.p.startsWith(`j/${e.por}/`))dmg[e.por]=(dmg[e.por]||0)-o.d;
-    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}</div>`).join('')}
+    const topDmg=order(S).slice().sort((a,b)=>(dmg[b]||0)-(dmg[a]||0))[0],slow=order(S).slice().sort((a,b)=>(S.j[b].usado||0)-(S.j[a].usado||0))[0];
+    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}</div>`).join('')}
     <div class="row" style="margin-top:12px"><button class="g p" data-a="rematch">🔁 Revancha</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>`}
+  if(k==='decks')return`<h2>🃏 Mis mazos</h2>
+    ${decks.length?decks.map(d=>`<div class="deck">${d.img?`<img class="cmd" src="${esc(d.img)}" alt="">`:''}
+      <b>${esc(d.name)}</b> ${d.bracket?`<span class="badge">Bracket declarado ${esc(d.bracket)}</span>`:''} ${d.analysis?`<span class="badge">Estimado B${d.analysis.est}</span>`:''}
+      <div class="small">Comandante: ${esc(d.cmd.join(' + ')||'sin marcar')}${d.analysis?` · ${d.analysis.total} cartas · ${d.analysis.gc.length} Game Changers${d.analysis.fast.length?' · ⚠️ maná rápido: '+esc(d.analysis.fast.join(', ')):''}${d.analysis.extra.length?' · turnos extra: '+esc(d.analysis.extra.join(', ')):''}`:' · sin analizar'}</div>
+      ${d.analysis&&d.analysis.gc.length?`<div class="small">Game Changers: ${esc(d.analysis.gc.join(', '))}</div>`:''}
+      ${d.analysis&&d.analysis.missing.length?`<div class="small">⚠️ No encontradas en Scryfall: ${esc(d.analysis.missing.slice(0,8).join(', '))}</div>`:''}
+      <div class="row" style="margin-top:6px"><button data-a="seldeck" data-v="${esc(d.id)}" class="${d.id===selDeck?'on':''}">${d.id===selDeck?'✓ Elegido':'Elegir'}</button><button data-a="editdeck" data-v="${esc(d.id)}">Editar</button><button data-a="analyzedeck" data-v="${esc(d.id)}">Analizar bracket</button><button class="r" data-a="deldeck" data-v="${esc(d.id)}">Borrar</button></div></div>`).join('')
+    :'<p class="small">Aún no tienes mazos. Importa el primero pegando la lista de Moxfield.</p>'}
+    <button class="p" style="width:100%" data-a="editdeck" data-v="">＋ Importar mazo de Moxfield</button>
+    <p class="small">El bracket estimado es orientativo: cuenta Game Changers, maná rápido permanente y turnos extra según las reglas de diciembre de 2026 (B3: hasta 3 Game Changers, ninguno de maná rápido y máximo 1 turno extra; B4: hasta 6 y máximo 3 de maná rápido). La intención del mazo también cuenta.</p>`;
+  if(k==='deckedit'){const d=editDeck||{name:'',list:'',cmd:[],bracket:''};const names=[...new Set(parseList(d.list).map(c=>c.name))];
+    const opts=sel=>`<option value="">— elegir —</option>`+names.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
+    return`<h2>${d.id?'Editar mazo':'Importar mazo'}</h2>
+    <label>Nombre del mazo</label><input id="deckname" maxlength="40" value="${esc(d.name)}" placeholder="Ej.: Alela control">
+    <label>Lista de Moxfield (Export → Text, pégala aquí)</label><textarea id="decklist" style="min-height:170px" placeholder="1 Alela, Cunning Conqueror&#10;1 Sol Ring&#10;…">${esc(d.list)}</textarea>
+    <button data-a="decknames" style="margin-top:8px">Leer la lista</button>
+    ${names.length?`<label>Comandante</label><select id="cmd1">${opts(d.cmd[0])}</select>
+    <label>Segundo comandante (compañeros, opcional)</label><select id="cmd2">${opts(d.cmd[1])}</select>
+    <label>Bracket que marca Moxfield</label><select id="deckbracket"><option value="">No lo sé</option>${[1,2,3,4,5].map(b=>`<option value="${b}" ${String(d.bracket)===String(b)?'selected':''}>Bracket ${b}</option>`).join('')}</select>
+    <p class="small">${parseList(d.list).reduce((a,c)=>a+c.n,0)} cartas en la lista.</p>`:''}
+    <button class="p" style="width:100%;margin-top:10px" data-a="savedeck">Guardar y analizar bracket</button>`}
+  if(k==='stats'){const pc=Object.entries(stats.porComandante||{}).sort((a,b)=>b[1].partidas-a[1].partidas);
+    return`<h2>📊 Estadísticas</h2><p class="small">${user?'Guardadas en tu cuenta de Google y en este móvil.':'Guardadas en este móvil. Entra con Google para llevarlas a otros móviles.'}</p>
+    <div class="st"><span class="g">Partidas jugadas</span><b>${stats.partidas||0}</b></div>
+    <div class="st"><span class="g">Victorias</span><b>${stats.victorias||0}</b></div>
+    <h2>Por comandante</h2>${pc.length?pc.map(([c,e])=>`<div class="log"><b>${esc(decodeURIComponent(c))}</b> · ${e.victorias}/${e.partidas} victorias</div>`).join(''):'<p class="small">Aún sin partidas registradas. Se registran al terminar una partida en la que juegues.</p>'}`}
+  if(k==='search')return`<h2>🔎 Buscador de cartas</h2>${S&&S.fase==='juego'?'<p class="small">⏸️ Reloj en pausa mientras buscas. Al cerrar, se reanuda.</p>':''}
+    <div class="row"><input class="g" id="searchq" placeholder="Nombre o texto, ej.: cyclonic rift" style="width:auto"><button class="p" data-a="dosearch">Buscar</button></div>
+    ${searchMsg?`<p class="small" style="margin-top:8px">${esc(searchMsg)}</p>`:''}
+    ${searchRes.map(c=>{const f=(c.card_faces||[])[0]||c;const img=(c.image_uris||f.image_uris||{}).small||'';
+      return`<div class="res">${img?`<img src="${esc(img)}" alt="">`:''}<div><b>${esc(c.name)}</b> <span class="small">${esc(c.mana_cost||f.mana_cost||'')}</span><div class="small">${esc(c.type_line||'')}</div><div class="small" style="opacity:1">${esc(c.oracle_text||f.oracle_text||'')}</div></div></div>`}).join('')}
+    <p class="small">Datos e imágenes de Scryfall.</p>`;
+  if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
 }
 let qrFor='';
 function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
-  const keep={};for(const id of['nm','cd','db','cn','otros']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
+  const keep={};for(const id of['nm','cd','db','cn','otros','deckname','decklist','searchq','fbcfg','cmd1','cmd2','deckbracket','seldeck']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
-  if(sheet&&S&&S.fase!=='sala'){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
+  if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
     if(h){sh.innerHTML=`<div><button data-a="close" style="float:right">✕</button>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
@@ -405,10 +590,10 @@ function render(){
 /* ---------- mesa ---------- */
 const who=()=>DB?ls:ss;
 function myName(){const n=($('#nm')?.value||'').trim().slice(0,14);if(!n){toast('Escribe tu nombre');return null}ls.set('nombre',n);return n}
-const player=(n,seat)=>({n,c:joinColor,asiento:seat,vida:40,ms:0});
+const player=(n,seat,inv)=>({n,c:joinColor,asiento:seat,vida:40,ms:0,mazo:inv?null:deckInfo(deckById(selDeck))});
 async function connect(){if(!store)store=DB?await fireStore(DB):localStore()}
 function watch(){
-  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();if(S.fase==='sala')sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
+  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
   history.replaceState(null,'',link());
 }
 async function create(){
@@ -416,7 +601,7 @@ async function create(){
   try{await connect();
     const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789';code=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>abc[x%abc.length]).join('');
     pid=uid();who().set('pid_'+code,pid);
-    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0},j:{[pid]:player(n,1)}});watch();
+    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,invitados:guest},j:{[pid]:player(n,1,guest)}});watch();
   }catch(e){toast('No se ha podido crear. Revisa la base de datos y sus reglas.')}
 }
 async function join(){
@@ -429,12 +614,12 @@ async function join(){
     if(same&&confirm('Ya hay un «'+n+'» en la mesa. ¿Eres tú?')){ACT.claim(same);return}
     if(Object.keys(v.j||{}).length>=6){toast('La mesa está llena');return}
     pid=uid();who().set('pid_'+code,pid);
-    await store.tx(s=>{if(s.fase!=='sala'||Object.keys(s.j).length>=6)return false;const used=Object.values(s.j).map(x=>x.c);s.j[pid]=player(n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1);if(used.includes(joinColor))s.j[pid].c=COL.findIndex((_,i)=>!used.includes(i))});
+    await store.tx(s=>{if(s.fase!=='sala'||Object.keys(s.j).length>=6)return false;const used=Object.values(s.j).map(x=>x.c);s.j[pid]=player(n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!(s.cfg&&s.cfg.invitados));if(used.includes(joinColor))s.j[pid].c=COL.findIndex((_,i)=>!used.includes(i))});
   }catch(e){toast('No se ha podido entrar. Revisa la conexión.')}
 }
 function rematch(){store.tx(s=>{
   s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;
-  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,asiento:p.asiento,par:!!p.par,vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
+  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,dmg:{},mana:{},custom:{}};norm(s)}
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
 let lock=null;
@@ -449,6 +634,7 @@ const ACT={
   code:()=>{const c=($('#cd').value||'').toUpperCase().trim();if(c){code=c;render()}},
   savedb:()=>{const u=$('#db').value.trim();if(u&&!validDb(u)){toast('Esa dirección no es de Firebase Realtime Database');return}ls.set('db',u);location.href=location.pathname},
   color:v=>{joinColor=+v;render()},
+  guest:()=>{guest=!guest;render()},
   cfg:v=>{const[k,d]=v.split(':');store.tx(s=>{const x=s.cfg[k];
     if(k==='min')s.cfg.min=+d>0?(x<5?5:Math.min(90,x+5)):(x<=5?1:x-5);
     else s.cfg[k]=Math.min(k==='vida'?100:60,Math.max(k==='vida'?10:0,x+d*5))})},
@@ -459,7 +645,7 @@ const ACT={
   leave:()=>{location.href=location.pathname},
   open:v=>{sheet={k:'player',t:v};render()},
   sheet:v=>{sheet={k:v};render()},
-  close:()=>{sheet=null;render()},
+  close:()=>closeSheet(),
   bump:v=>{const[t,f,d]=v.split('|');bump(t,f,+d)},
   custom:()=>{const n=($('#cn').value||'').trim();if(!n)return;const t=sheet.t,c=uid();$('#cn').value='';document.activeElement.blur();store.tx(s=>{s.j[t].custom[c]={n,v:0}})},
   monarch:()=>toggle('monarca',sheet.t,'cambia el monarca'),
@@ -476,6 +662,37 @@ const ACT={
   doone:()=>{attackOne(sheet.t,sheet.src,amount);sheet=null;render()},
   dice:v=>{const r=v==='moneda'?(Math.random()<.5?'Cara':'Cruz'):1+Math.floor(Math.random()*+v.slice(1));sheet=null;store.tx(s=>{addLog(s,{tipo:'dado',k:v,r})});render()},
   roulette:()=>{if(spin)return;const pool=alive(S).filter(i=>i!==pid);if(!pool.length)return;const a=pool[crypto.getRandomValues(new Uint32Array(1))[0]%pool.length];store.tx(s=>{addLog(s,{tipo:'ruleta',a,pool})})},
+  signin:()=>signIn(),
+  signout:()=>{firebase.auth().signOut();user=null;render()},
+  savecfg:()=>{const v=$('#fbcfg').value.trim();
+    try{const c=JSON.parse(v.replace(/^(const|let|var)\s+\w+\s*=\s*/,'').replace(/;$/,''));
+      if(!c.apiKey)throw new Error('falta apiKey');
+      jset('mz_fbcfg',c);authMsg='Configuración guardada. Ahora pulsa «Entrar con Google».';
+    }catch(e){authMsg='Esa configuración no es válida: pega el objeto JSON completo de Firebase (el que empieza por {"apiKey": …}).'}
+    render()},
+  seldeck:v=>{selDeck=v;ls.set('mz_selDeck',v);render()},
+  lobbydeck:v=>{selDeck=v;ls.set('mz_selDeck',v);store.tx(s=>{if(s.j[pid])s.j[pid].mazo=deckInfo(deckById(v))})},
+  editdeck:v=>{editDeck=v?JSON.parse(JSON.stringify(deckById(v))):{name:'',list:'',cmd:[],bracket:''};sheet={k:'deckedit'};render()},
+  decknames:()=>{editDeck.name=$('#deckname').value;editDeck.list=$('#decklist').value;render()},
+  savedeck:async()=>{
+    editDeck.name=($('#deckname').value||'').trim()||'Mazo sin nombre';
+    editDeck.list=$('#decklist').value;
+    editDeck.cmd=[$('#cmd1')?.value||'',$('#cmd2')?.value||''].filter(Boolean);
+    editDeck.bracket=$('#deckbracket')?.value||'';
+    if(!parseList(editDeck.list).length){toast('Pega primero la lista del mazo');return}
+    if(!editDeck.id)editDeck.id=uid();
+    const d=editDeck;toast('Analizando con Scryfall…');
+    try{await analyzeDeck(d)}catch(e){toast('Guardado sin analizar: '+e.message)}
+    const i=decks.findIndex(x=>x.id===d.id);if(i>=0)decks[i]=d;else decks.push(d);
+    selDeck=d.id;ls.set('mz_selDeck',selDeck);saveDecks();
+    if(S&&S.fase==='sala'&&S.j[pid]&&!esInvitados())store.tx(s=>{if(s.j[pid])s.j[pid].mazo=deckInfo(d)});
+    sheet={k:'decks'};render();
+  },
+  analyzedeck:async v=>{const d=deckById(v);if(!d)return;toast('Analizando con Scryfall…');
+    try{await analyzeDeck(d);saveDecks();toast('Bracket estimado: B'+d.analysis.est+' (orientativo)')}catch(e){toast('No se pudo analizar: '+e.message)}render()},
+  deldeck:v=>{if(confirm('¿Borrar este mazo?')){decks=decks.filter(d=>d.id!==v);if(selDeck===v){selDeck='';ls.set('mz_selDeck','')}saveDecks();render()}},
+  search:()=>openSearch(),
+  dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
   mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()}
 };
 function openAttack(t){
@@ -486,7 +703,7 @@ function openAttack(t){
 }
 document.addEventListener('click',e=>{
   if($('#big').style.display==='flex'&&!spin&&e.target.closest('#big')){$('#big').style.display='none';return}
-  if(e.target===$('#sheet')){sheet=null;render();return}
+  if(e.target===$('#sheet')){closeSheet();return}
   const el=e.target.closest('[data-a]');if(el&&!el.disabled)ACT[el.dataset.a]?.(el.dataset.v);
 });
 let hold=null,drag=false;
@@ -521,8 +738,8 @@ setInterval(()=>{
 (async()=>{
   if(params.get('db')&&validDb(params.get('db')))ls.set('db',DB);
   if(code){pid=who().get('pid_'+code);
-    if(pid){try{await connect();watch();return}catch(e){toast('Sin conexión con la base de datos')}}}
-  render();
+    try{await connect();watch();if(pid)return}catch(e){if(pid)toast('Sin conexión con la base de datos')}}
+  render();initAuth().then(()=>render());
 })();
 </script>
 </body>
