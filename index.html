@@ -109,6 +109,10 @@ code{word-break:break-all;color:var(--oro2)}
 <div id="app"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
+/* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
+   desplegado, p. ej. 'https://mulligan-moxfield.tuusuario.workers.dev'.
+   Vacío = opción desactivada con aviso claro. */
+const MOX_WORKER='https://mulligan-moxfield.blitopa-1991.workers.dev';
 const COL=['#b91c1c','#1d4ed8','#15803d','#7e22ce','#b45309','#0e7490','#be185d','#4b5563'];
 const MANA={W:['⚪','Blanco'],U:['🔵','Azul'],B:['⚫','Negro'],R:['🔴','Rojo'],G:['🟢','Verde'],C:['◇','Incoloro']};
 const $=s=>document.querySelector(s);
@@ -415,6 +419,7 @@ const jget=(k,d)=>{try{return JSON.parse(ls.get(k))??d}catch(e){return d}};
 const jset=(k,v)=>ls.set(k,JSON.stringify(v));
 let decks=jget('mz_decks',[]),stats=jget('mz_stats',{partidas:0,victorias:0,porComandante:{}});
 let selDeck=ls.get('mz_selDeck')||'',user=null,authMsg='',searchRes=[],searchMsg='',searchPaused=false,editDeck=null;
+let moxDecks=null,moxMsg='',moxBusy=false;
 let authReady=null,authCargando=true;
 const deckById=id=>decks.find(d=>d.id===id);
 function saveDecks(){jset('mz_decks',decks);cloudSave()}
@@ -777,7 +782,13 @@ function sheetHTML(){
       ${d.analysis&&d.analysis.missing.length?`<div class="small">⚠️ No encontradas en Scryfall: ${esc(d.analysis.missing.slice(0,8).join(', '))}</div>`:''}
       <div class="row" style="margin-top:6px"><button data-a="seldeck" data-v="${esc(d.id)}" class="${d.id===selDeck?'on':''}">${d.id===selDeck?'✓ Elegido':'Elegir'}</button><button data-a="editdeck" data-v="${esc(d.id)}">Editar</button><button data-a="analyzedeck" data-v="${esc(d.id)}">Analizar bracket</button><button class="r" data-a="deldeck" data-v="${esc(d.id)}">Borrar</button></div></div>`).join('')
     :'<p class="small">Aún no tienes mazos. Importa el primero pegando la lista de Moxfield.</p>'}
-    <button class="p" style="width:100%" data-a="editdeck" data-v="">＋ Importar mazo de Moxfield</button>
+    <h2>🌉 Traer de Moxfield</h2>
+    ${MOX_WORKER?`<div class="row"><input class="g" id="moxuser" placeholder="Tu usuario de Moxfield" value="${esc(ls.get('mz_moxuser')||'')}" style="width:auto"><button class="p" data-a="moxsearch" ${moxBusy?'disabled':''}>${moxBusy?'Buscando…':'Buscar mis mazos'}</button></div>
+    ${moxMsg?`<p class="small" style="margin-top:8px">${esc(moxMsg)}</p>`:''}
+    ${moxDecks&&moxDecks.length?moxDecks.map(d=>`<div class="deck"><b>${esc(d.name)}</b>${d.format?` <span class="badge">${esc(d.format)}</span>`:''}${d.bracket?` <span class="badge">Bracket ${esc(d.bracket)}</span>`:''}
+      <div class="row" style="margin-top:6px"><button class="p g" data-a="moxpick" data-v="${esc(d.id)}" ${moxBusy?'disabled':''}>⬇️ Traer este mazo</button></div></div>`).join(''):''}`
+    :'<p class="small">Esta opción aún no está activada: falta desplegar el puente gratuito de Moxfield y pegar su dirección en la app. Mientras tanto, importa pegando la lista abajo.</p>'}
+    <button class="p" style="width:100%;margin-top:10px" data-a="editdeck" data-v="">＋ Importar pegando la lista</button>
     <p class="small">El bracket estimado es orientativo: cuenta Game Changers, maná rápido permanente y turnos extra según las reglas de diciembre de 2026 (B3: hasta 3 Game Changers, ninguno de maná rápido, máximo 1 turno extra y sin combos de 2 cartas; con combo de 2, como mínimo B4). La intención del mazo también cuenta.</p>`;
   if(k==='deckedit'){const d=editDeck||{name:'',list:'',cmd:[],bracket:''};const names=[...new Set(parseList(d.list).map(c=>c.name))];
     const opts=sel=>`<option value="">— elegir —</option>`+names.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
@@ -828,7 +839,7 @@ function sheetHTML(){
 let qrFor='',lastFase=null;
 function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
-  const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','nightcode','nightview','nightlink','addname','adddeck','podnames']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
+  const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
   if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search','noche'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
@@ -1181,6 +1192,40 @@ const ACT={
     }catch(e){
       if(msg)msg.textContent='Moxfield bloquea la lectura automática desde el navegador ('+e.message+'). Pega la lista abajo: en Moxfield, Export → Text, copiar y pegar aquí. Es la vía segura.';
     }
+  },
+  moxsearch:async()=>{
+    if(!MOX_WORKER){moxMsg='El puente de Moxfield aún no está activado.';render();return}
+    const u=($('#moxuser')?.value||'').trim();
+    if(!u){moxMsg='Escribe tu usuario de Moxfield.';render();return}
+    ls.set('mz_moxuser',u);moxBusy=true;moxMsg='Buscando tus mazos en Moxfield…';moxDecks=null;render();
+    try{
+      const r=await fetch(MOX_WORKER.replace(/\/$/,'')+'/decks?user='+encodeURIComponent(u));
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.error)throw new Error(j.error||('El puente respondió '+r.status));
+      moxDecks=j.decks||[];
+      moxMsg=moxDecks.length?moxDecks.length+' mazos públicos de '+u+'. Toca el que quieras traer.':'Ese usuario no tiene mazos públicos en Moxfield.';
+    }catch(e){moxDecks=null;moxMsg='No se han podido traer: '+e.message}
+    moxBusy=false;render();
+  },
+  moxpick:async id=>{
+    if(!MOX_WORKER||moxBusy)return;
+    moxBusy=true;moxMsg='Trayendo el mazo y analizándolo…';render();
+    try{
+      const r=await fetch(MOX_WORKER.replace(/\/$/,'')+'/deck?id='+encodeURIComponent(id));
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.error)throw new Error(j.error||('El puente respondió '+r.status));
+      if(!j.list||!parseList(j.list).length)throw new Error('El mazo llegó sin cartas.');
+      const prev=decks.find(d=>d.moxId===id);
+      const d=prev||{id:uid()};
+      d.moxId=id;d.name=(j.name||'Mazo de Moxfield').slice(0,40);d.list=j.list;
+      d.cmd=(j.commanders||[]).slice(0,2);d.bracket=j.bracket?String(j.bracket):(d.bracket||'');
+      try{await analyzeDeck(d)}catch(e){}
+      if(!prev)decks.push(d);
+      selDeck=d.id;ls.set('mz_selDeck',selDeck);saveDecks();
+      if(S&&S.fase==='sala'&&S.j[pid]&&!esInvitados())store.tx(s=>{if(s.j[pid])s.j[pid].mazo=deckInfo(d)});
+      moxMsg='';toast('«'+d.name+'» traído de Moxfield ✓'+(d.analysis?' Bracket estimado B'+estDeck(d):''));
+    }catch(e){moxMsg='No se ha podido traer: '+e.message}
+    moxBusy=false;render();
   }
 };
 function openAttack(t){
