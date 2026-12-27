@@ -110,6 +110,10 @@ code{word-break:break-all;color:var(--oro2)}
 #reaccion .quien{margin-top:8px;background:#000c;border:2px solid var(--oro);color:#fff;border-radius:999px;padding:8px 20px;font-size:21px;font-weight:900;animation:reacpop 2.2s ease forwards}
 @keyframes reacpop{0%{transform:scale(.2) rotate(-14deg);opacity:0}18%{transform:scale(1.18) rotate(5deg);opacity:1}32%{transform:scale(1)}75%{transform:translateY(-26px) scale(1.02);opacity:1}100%{transform:translateY(-90px) scale(.94);opacity:0}}
 .combrow{display:flex;gap:8px;align-items:center;margin:8px 0}.combrow select{width:auto;flex:1}.combrow .fza{font-size:26px;font-weight:900;min-width:64px;text-align:center;color:var(--oro2)}
+.mullcard{border-left:10px solid var(--c,#4b5563)}.mullcard.primero{outline:3px solid var(--oro);box-shadow:0 0 0 2px #0008,0 0 30px #e8c46866}
+.mullhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mullhead .nm{font-size:21px;flex:1;min-width:120px}
+.mullcount{display:flex;align-items:center;gap:10px;margin:12px 0}.mullcount .n{font-size:52px;font-weight:900;min-width:76px;text-align:center;font-variant-numeric:tabular-nums}.mullcount button{width:64px;height:64px;min-height:64px;padding:0;font-size:34px}
+.listobtn{width:100%;min-height:60px;font-size:19px}.primeroBig{font-size:30px;font-weight:900;text-align:center;color:var(--oro2);margin:8px 0}
 .quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{flex:1 1 18%;font-size:19px;padding:11px 4px}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -146,6 +150,7 @@ let localMode=params.get('local')==='1';
 let sinRed=!navigator.onLine;
 const REACCIONES=['👏','😱','🔥','💀','🤣','👍','❤️','🫡'];
 let seenReact=null,reactInit=false,lastReact=0,reactTimer=null;
+let seenSorteo=null,sorteoInit=false;
 let combate={atacantes:[],cmd:false};
 let modoCentral=false;
 let nightData=null,nightCode='',nightOff=null,slowKey='',nightHash='',nightTimer=null,podResult=null;
@@ -194,8 +199,13 @@ function localStore(){
 /* Firebase borra los objetos vacíos: se reponen aquí */
 function norm(s){
   s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
-  for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};
+  for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};p.listo=!!p.listo;
     for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras','mull'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
+  /* Fase de mulligans: quién empieza y último sorteo (para animarlo en
+     todos los móviles). Mesas antiguas no lo traen: se valida y listo. */
+  if(!s.primero||!s.j[s.primero])delete s.primero;
+  if(s.sorteo&&typeof s.sorteo==='object'&&s.j[s.sorteo.a])s.sorteo={id:String(s.sorteo.id||''),a:s.sorteo.a,por:s.sorteo.por||'',t:+s.sorteo.t||0};else delete s.sorteo;
+  if(s.cfg.host&&!s.j[s.cfg.host])delete s.cfg.host;
   /* Pila de respuestas: Firebase puede devolver el array como objeto {0:…}.
      Se mantiene s.respuesta (la de arriba) por compatibilidad. */
   let pila=Array.isArray(s.respuestas)?s.respuestas:Object.values(s.respuestas||{});
@@ -216,6 +226,10 @@ function liderVotos(s,tipo){const c=conteoVotos(s,tipo),max=Math.max(0,...Object
 
 const esInvitados=()=>!!(S&&S.cfg&&S.cfg.invitados);
 const esCentral=()=>!!(S&&S.cfg&&S.cfg.central);
+/* Anfitrión: quien creó la mesa (cfg.host). En mesas antiguas sin host,
+   el primer asiento. En central manda el teléfono central. */
+const hostId=s=>{if(!s||!s.j)return null;if(s.cfg&&s.cfg.host&&s.j[s.cfg.host])return s.cfg.host;return order(s)[0]||null};
+const esAnfitrion=()=>!!(S&&(esCentral()||(pid&&pid===hostId(S))));
 
 /* ---------- reglas ---------- */
 const order=s=>Object.keys(s.j).sort((a,b)=>s.j[a].asiento-s.j[b].asiento);
@@ -229,7 +243,7 @@ const turnoMs=()=>{if(!S||!S.turnoDesde)return 0;let t=store.now()-S.turnoDesde;
 function settle(s){const now=store.now();const p=s.j[s.activo];if(p&&!s.pausa){const g=Math.min(p.ms,now-s.desde);p.ms-=g;p.usado=(p.usado||0)+g}s.desde=now}
 function nextAlive(s,from){const o=order(s),k=o.indexOf(from);for(let n=1;n<=o.length;n++){const i=o[(k+n)%o.length];if(!why(s.j[i]))return i}return from}
 function fix(s){
-  if(s.fase==='sala')return;
+  if(s.fase==='sala'||s.fase==='mulligans')return;
   const a=alive(s);
   if(a.length<=1){if(s.fase==='juego'){settle(s);s.fase='fin';s.fin=store.now();s.respuestas=[];delete s.respuesta}return}
   if(s.fase==='fin'){s.fase='juego';s.desde=store.now();delete s.fin}
@@ -300,14 +314,51 @@ function attackOne(t,src,n){
 }
 
 /* ---------- turnos y reloj ---------- */
+/* ---------- fase de mulligans ----------
+   Sala → mulligans (cada uno marca los suyos, se elige quién empieza y
+   todos dan «Estoy listo») → partida. La revancha y reiniciar vuelven
+   aquí con los mulligans a cero; desde aquí se puede volver a la sala
+   sin perder jugadores. */
+function prepararMulligans(s,resetMull){
+  s.fase='mulligans';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;
+  delete s.monarca;delete s.inic;delete s.dia;s.respuestas=[];delete s.respuesta;delete s.reaccion;
+  s.votos={mvp:{},villano:{}};
+  if(resetMull){delete s.primero;delete s.sorteo}
+  for(const p of Object.values(s.j)){p.listo=false;if(resetMull)p.mull=0}
+  if(!s.cfg.host||!s.j[s.cfg.host])s.cfg.host=order(s)[0];
+}
 function start(){store.tx(s=>{
   if(s.fase!=='sala'||Object.keys(s.j).length<2)return false;
-  const o=order(s),first=o[Math.floor(Math.random()*o.length)];
-  for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.min*60000}
-  for(const p of Object.values(s.j))p.extras=0;s.respuestas=[];delete s.respuesta;delete s.reaccion;s.votos={mvp:{},villano:{}};
-  s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
-  addLog(s,{tipo:'sorteo',a:first});
+  prepararMulligans(s,false);
 })}
+function marcarListo(t){if(spectator||!S||S.fase!=='mulligans'||!S.j[t]||(!esCentral()&&t!==pid))return;
+  store.tx(s=>{if(s.fase!=='mulligans'||!s.j[t])return false;s.j[t].listo=!s.j[t].listo})}
+function todosListos(){if(spectator||!S||S.fase!=='mulligans'||!esCentral())return;
+  store.tx(s=>{if(s.fase!=='mulligans')return false;for(const p of Object.values(s.j))p.listo=true})}
+function sortearPrimero(){if(spectator||!S||S.fase!=='mulligans'||!esAnfitrion())return;
+  store.tx(s=>{if(s.fase!=='mulligans')return false;const o=order(s);if(o.length<2)return false;
+    const a=o[crypto.getRandomValues(new Uint32Array(1))[0]%o.length];
+    s.primero=a;s.sorteo={id:uid()+store.now().toString(36),a,por:pid||'',t:store.now()}})}
+function elegirPrimero(t){if(spectator||!S||S.fase!=='mulligans'||!S.j[t]||!esAnfitrion())return;
+  store.tx(s=>{if(s.fase!=='mulligans'||!s.j[t])return false;s.primero=t;delete s.sorteo})}
+function jugar(forzar){if(spectator||!S||S.fase!=='mulligans')return;
+  if(forzar&&!esAnfitrion())return;
+  store.tx(s=>{
+    if(s.fase!=='mulligans'||Object.keys(s.j).length<2)return false;
+    const o=order(s),todos=o.every(i=>s.j[i].listo);
+    if(!forzar&&(!todos||!s.primero||!s.j[s.primero]))return false;
+    const first=s.primero&&s.j[s.primero]?s.primero:o[crypto.getRandomValues(new Uint32Array(1))[0]%o.length];
+    for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.min*60000;p.usado=0;p.extras=0;p.listo=false}
+    s.respuestas=[];delete s.respuesta;delete s.reaccion;s.votos={mvp:{},villano:{}};
+    s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
+    delete s.primero;delete s.sorteo;
+    addLog(s,{tipo:'sorteo',a:first});
+    for(const i of o)if(s.j[i].mull)addLog(s,{tipo:'mulligan',a:i,total:s.j[i].mull});
+  })}
+function volverSala(){if(spectator||!S)return;
+  if(S.fase==='mulligans'){store.tx(s=>{if(s.fase!=='mulligans')return false;
+    s.fase='sala';for(const p of Object.values(s.j))p.listo=false});return}
+  if(S.fase==='juego'||S.fase==='fin')rematchSala();}
 function pass(){const n=S.turno.n,old=S.turno.pid;
   const repite=(S.j[old].extras||0)>0&&!why(S.j[old]);
   const next=repite?old:nextAlive(S,old);
@@ -471,11 +522,26 @@ function mostrarReaccion(r){
   reactTimer=setTimeout(()=>{box.style.display='none';box.innerHTML=''},2250);
   navigator.vibrate&&navigator.vibrate(70);
 }
+function animSorteo(sor){
+  const pool=order(S);if(!pool.length||!S.j[sor.a])return;
+  const box=$('#big');if(!box)return;spin=true;box.style.display='flex';let k=0,total=16;
+  while(pool[total%pool.length]!==sor.a)total++;
+  (function step(){
+    const i=pool[k%pool.length];
+    box.innerHTML=`<div style="font-size:70px">🎲</div><div style="color:#fff;background:${COL[S.j[i].c]||COL[7]};border-radius:24px;padding:22px 34px">${esc(S.j[i].n)}</div><p style="font-size:19px;color:var(--oro2)">${k>=total?'¡Empieza '+esc(S.j[sor.a].n)+'!':'Sorteando quién empieza…'}</p>`;
+    tone(500+k*25,.05,0,'square',.1);
+    if(k++<total)setTimeout(step,60+k*k*.6);
+    else{box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕ Cerrar</button>');SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
+  })();
+}
 function effects(){
   const r=S.reaccion;
   if(!reactInit){reactInit=true;seenReact=r?r.id:null}
   else if(r&&r.id&&r.id!==seenReact){seenReact=r.id;if(store.now()-r.t<15000)mostrarReaccion(r)}
-  if(S.fase==='sala'){seen=null;wasDead=new Set();wasFin=false;return}
+  const sor=S.sorteo;
+  if(!sorteoInit){sorteoInit=true;seenSorteo=sor?sor.id:null}
+  else if(sor&&sor.id&&sor.id!==seenSorteo){seenSorteo=sor.id;if(store.now()-sor.t<15000)animSorteo(sor)}
+  if(S.fase==='sala'||S.fase==='mulligans'){seen=null;wasDead=new Set();wasFin=false;return}
   const first=!seen;seen=seen||{};
   for(const[id,e]of Object.entries(S.log).sort()){
     const sig=e.t+(e.undone?'u':'');if(seen[id]===sig)continue;seen[id]=sig;
@@ -796,7 +862,7 @@ function lobby(){
   const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
   return`${esCentral()?`<div class="card"><h2>${localMode?'📴 Sin conexión · teléfono central':'🖥️ Teléfono central'}</h2><p class="small">${localMode?'Partida local en este móvil, sin internet. Se guarda sola aquí: si cierras la app, al volver podrás continuarla.':'Esta partida se controla entera desde este móvil. Añade aquí a todos los jugadores; nadie más tiene que unirse ni escanear nada.'}</p>${localMode?'':'<button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace para espectadores (opcional)</button>'}</div>`
   :`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace de pantalla central / espectadores</button></div>`}
-  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}<div class="st"><span class="g">🃏 Mulligans de ${esc(S.j[i].n)}</span>${esCentral()||i===pid?`<button data-a="mull" data-v="${esc(i)}|-1" ${S.j[i].mull?'':'disabled'}>−</button><b>${S.j[i].mull||0}</b><button data-a="mull" data-v="${esc(i)}|1">+</button>`:`<b>${S.j[i].mull||0}</b>`}</div>`).join('')}
+  <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}`).join('')}
   ${esCentral()&&grupo.length?`<button class="p" style="width:100%;margin-top:8px" data-a="addgrupo">👥 Añadir mi grupo de un toque (${grupo.length})</button>`:''}
   ${!esCentral()&&grupo.length?`<p class="small">👥 Tu grupo guardado: ${grupo.map(g=>esc(g.n)).join(' · ')}. En mesa central o de invitados se añaden de un toque; aquí cada uno entra con el QR o el código.</p>`:''}
   <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">👥 Editar mi grupo</button>
@@ -811,7 +877,7 @@ function lobby(){
   <div class="card">${opt('min','min','Minutos por jugador')}${opt('vida','vida','Vidas iniciales')}${opt('extra','extra','Segundos extra por turno')}
   <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div></div>
   <div class="card"><h2>😀 Reacciones</h2><div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div></div>
-  <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>Sortear quién empieza y jugar</button>`;
+  <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>🃏 Empezar · mulligans y quién empieza</button>`;
 }
 function rule0(){
   const o=order(S),ef=m=>Math.max(+(m?.bracket||0),+((m?.combos||[]).length?Math.max(m?.est||0,4):(m?.est||0))),bs=o.map(i=>ef(S.j[i].mazo)).filter(Boolean);
@@ -854,11 +920,50 @@ function tile(i,mine,readonly){
   return`<div class="${cls}" style="--c:${COL[p.c]||COL[7]};${fondo}">${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
 }
+function mulligans(){
+  if(spectator)return central();
+  const o=order(S),me=S.j[pid];
+  if(!me)return`<p class="s">La mesa está en los mulligans.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
+  const listos=o.filter(i=>S.j[i].listo).length,todos=listos===o.length;
+  const puedeJugar=todos&&S.primero&&S.j[S.primero];
+  const faltan=o.filter(i=>!S.j[i].listo).map(i=>S.j[i].n);
+  return`<div class="card"><h2 style="margin-top:0">🃏 Mulligans</h2>
+  <p class="small">${esCentral()?'Marca los mulligans de cada jugador, elige quién empieza y dale a «¡A jugar!».':'Marca tus mulligans, dale a «Estoy listo» cuando tengas tu mano y espera a que todos estén listos.'}${localMode?' 📴 Partida local sin conexión.':''}</p>
+  ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza ${esc(S.j[S.primero].n)}</div>`:'<p class="s">Aún no se ha elegido quién empieza</p>'}
+  ${esAnfitrion()?`<button class="p" style="width:100%" data-a="sortearprimero">🎲 Sortear quién empieza</button>
+  <p class="small" style="text-align:center;margin-top:6px">O toca «👑 Empieza» en un jugador para elegirlo a mano.</p>`
+  :`<p class="small" style="text-align:center">🎲 El sorteo de quién empieza lo hace el anfitrión${hostId(S)?' ('+esc(name(hostId(S)))+')':''}.</p>`}
+  </div>
+  ${o.map(i=>{const p=S.j[i],mio=i===pid,puedo=esCentral()||mio;
+    return`<div class="card mullcard ${S.primero===i?'primero':''}" style="--c:${COL[p.c]||COL[7]}">
+    <div class="mullhead"><span class="nm">${esc(p.n)}${mio?(esCentral()?' 🎮':' (tú)'):''}</span>
+    ${S.primero===i?'<span class="badge">👑 Empieza</span>':''}
+    <span class="badge">${p.listo?'✅ Listo':'⏳ Esperando'}</span></div>
+    ${!esInvitados()&&p.mazo&&(p.mazo.cmd||p.mazo.nombre)?`<p class="small">${esc(p.mazo.cmd||p.mazo.nombre)}${p.mazo.cmd2?' + '+esc(p.mazo.cmd2):''}${p.mazo.bracket||p.mazo.est?' · B'+esc(p.mazo.bracket||p.mazo.est):''}</p>`:''}
+    <div class="mullcount"><span class="g" style="flex:1;font-weight:700">🃏 Mulligans</span>
+    ${puedo?`<button data-a="mull" data-v="${esc(i)}|-1" ${p.mull?'':'disabled'} aria-label="Quitar un mulligan a ${esc(p.n)}">−</button><span class="n">${p.mull||0}</span><button data-a="mull" data-v="${esc(i)}|1" aria-label="Añadir un mulligan a ${esc(p.n)}">+</button>`:`<span class="n">${p.mull||0}</span>`}</div>
+    <div class="row">${puedo?`<button class="listobtn g ${p.listo?'on':'p'}" data-a="listo" data-v="${esc(i)}">${p.listo?'✅ '+(esCentral()&&!mio?esc(p.n)+' está listo · tocar para deshacer':'Estás listo · tocar para deshacer'):(esCentral()&&!mio?'Estoy listo · '+esc(p.n):'✋ Estoy listo')}</button>`:''}
+    ${esAnfitrion()&&S.primero!==i?`<button data-a="elegirprimero" data-v="${esc(i)}">👑 Empieza ${esc(p.n)}</button>`:''}</div>
+    </div>`}).join('')}
+  <div class="card"><h2 style="margin-top:0">${listos}/${o.length} listos${S.primero&&S.j[S.primero]?' · empieza '+esc(S.j[S.primero].n):' · falta elegir quién empieza'}</h2>
+  ${faltan.length?`<p class="small">Esperando a: ${faltan.map(esc).join(' · ')}</p>`:''}
+  ${esCentral()?'<button style="width:100%;margin-bottom:8px" data-a="listotodos">✅ Marcar todos listos</button>':''}
+  <button class="rematchbtn p" data-a="jugar" ${puedeJugar?'':'disabled'}>⚔️ ¡A jugar!</button>
+  ${!puedeJugar&&esAnfitrion()?`<button style="width:100%;margin-top:8px" data-a="forzarjugar">⏩ Forzar y jugar${!S.primero?' (sortea quién empieza)':''}</button>`:''}
+  ${!puedeJugar&&!esAnfitrion()?'<p class="small" style="text-align:center;margin-top:8px">Cuando todos estén listos y haya quién empiece, se podrá jugar. El anfitrión puede forzar el inicio.</p>':''}
+  <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
+  <button style="width:100%;margin-top:10px" data-a="volversala">🪑 Volver a la sala</button>
+  <p class="small" style="text-align:center;margin-top:6px">Volver a la sala no pierde jugadores ni mazos.</p></div>`;
+}
 function central(){
   const o=order(S);
-  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:''}${S.pausa?' · ⏸️ Pausa':''}${respTop(S)?' · ✋ ¡'+esc(name(respTop(S)))+' está respondiendo!':''}</div></div>
+  return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:S.fase==='mulligans'?' · 🃏 Mulligans':''}${S.pausa?' · ⏸️ Pausa':''}${respTop(S)?' · ✋ ¡'+esc(name(respTop(S)))+' está respondiendo!':''}</div></div>
   <div class="warn slowbar" style="text-align:center;display:none"></div>
   ${S.fase==='sala'?`<div class="card"><h2>Esperando a que empiece la partida…</h2>${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''}${S.j[i].mull?' · 🃏 '+S.j[i].mull+' mulligan'+(S.j[i].mull===1?'':'s'):''}</div>`).join('')}</div>`
+  :S.fase==='mulligans'?`<div class="card"><h2>🃏 Mulligans</h2>
+    ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza ${esc(S.j[S.primero].n)}</div>`:'<p class="s">Eligiendo quién empieza…</p>'}
+    ${o.map(i=>`<div class="log"><b>${esc(S.j[i].n)}</b>${S.j[i].mazo?.cmd?' · '+esc(S.j[i].mazo.cmd):''} · 🃏 ${S.j[i].mull||0} mulligan${S.j[i].mull===1?'':'s'} · ${S.j[i].listo?'✅ Listo':'⏳ Esperando'}${S.primero===i?' · 👑 Empieza':''}</div>`).join('')}
+    <p class="small" style="text-align:center;margin-top:8px">${o.filter(i=>S.j[i].listo).length}/${o.length} listos</p></div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
@@ -882,7 +987,7 @@ function game(){
   <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button><span class="badge">🃏 Mulligans: ${me.mull||0}</span><button data-a="mull" data-v="${esc(pid)}|-1" ${me.mull?'':'disabled'}>−</button><button data-a="mull" data-v="${esc(pid)}|1">＋ Mulligan</button></div>
   <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
   ${order(S).some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${order(S).filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
-  <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · todos a ${S.cfg.vida} vidas y contadores a cero</button>
+  <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · contadores a cero y a los mulligans</button>
   ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
     const txt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
       :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
@@ -921,9 +1026,9 @@ function sheetHTML(){
     <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
-    <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia sin salir</button>
-    <p class="small">Reiniciar pone a todos a ${S.cfg.vida} vidas y los contadores a cero y sigue la partida aquí. Nueva partida vuelve a la sala para cambiar jugadores o mazos.</p>
-    <button class="rematchbtn r" style="margin-top:8px" data-a="rematch">🔄 Nueva partida · volver a la sala</button>
+    <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia y a los mulligans</button>
+    <p class="small">Reiniciar pone los contadores a cero y vuelve a los mulligans sin salir de la mesa. Nueva partida vuelve a la sala para cambiar jugadores o mazos.</p>
+    <button class="rematchbtn r" style="margin-top:8px" data-a="volversala">🔄 Nueva partida · volver a la sala</button>
     <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">⏭️ Pasar turno por él</button>':''}<button class="g" data-a="leave">Salir</button></div>`;
   if(k==='reminders'){const rec=S.j[pid]?.rec||[];
     return`<h2>📌 Recordatorios de ${esc(name(pid))}</h2><p class="small">Te saldrán al empezar tu turno. Ej.: «Robo extra por Phyrexian Arena».</p>
@@ -946,8 +1051,8 @@ function sheetHTML(){
       return `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">🗳️ MVP y villano de la partida</h2>
       <p class="small">${esInvitados()?'En partidas de invitados no hay votación.':spectator?'Los espectadores miran los resultados en vivo, sin votar.':esCentral()?'Votación única desde este teléfono central. Toca un nombre en cada categoría; puedes cambiar tu voto.':'Toca un nombre en cada categoría; puedes cambiar tu voto. Resultados en vivo para todos.'}</p>
       ${bloque('mvp','⭐ MVP')}${bloque('villano','😈 Villano')}</div>`})()}
-    <button class="rematchbtn p" style="margin-top:14px" data-a="reiniciar">🔄 Reiniciar · otra partida ya</button>
-    <button style="width:100%;margin-top:8px;min-height:56px" data-a="rematch">🪑 Revancha · volver a la sala</button>
+    <button class="rematchbtn p" style="margin-top:14px" data-a="reiniciar">🔄 Reiniciar · contadores a cero y a los mulligans</button>
+    <button style="width:100%;margin-top:8px;min-height:56px" data-a="rematch">🪑 Revancha · a los mulligans</button>
     <div class="row" style="margin-top:8px"><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
     ${S.cfg.noche?`<button style="width:100%;margin-top:8px" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Ver clasificación de la noche</button>`:''}`}
   if(k==='decks')return`<h2>🃏 Mis mazos</h2>
@@ -1040,15 +1145,15 @@ function render(){
   decks=normDecks(decks);
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
-  app.innerHTML=!S?home():S.fase==='sala'?lobby():game();
-  if(sheet&&(!S||S.fase!=='sala'||['decks','deckedit','stats','search','noche','grupo'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
+  app.innerHTML=!S?home():S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
+  if(sheet&&(!S||(S.fase!=='sala'&&S.fase!=='mulligans')||['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
     if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
   }else{sh.style.display='none';sh.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
   const rb=$('#respbar'),top=S&&S.fase==='juego'?respTop(S):null;
   if(rb){if(top){rb.innerHTML='✋ ¡'+esc(name(top))+' está respondiendo!<small>Corre su reloj · los demás pausados'+(pilaResp(S).length>1?' · pila: '+pilaResp(S).map(i=>esc(name(i))).join(' → '):'')+'</small>';rb.style.display='block';app.style.paddingBottom='calc(150px + env(safe-area-inset-bottom))'}else{rb.style.display='none';app.style.paddingBottom=''}}
   const faseAhora=S?S.fase:null;
-  if(faseAhora==='juego'&&lastFase!=='juego')window.scrollTo(0,0);
+  if((faseAhora==='juego'||faseAhora==='mulligans')&&lastFase!==faseAhora)window.scrollTo(0,0);
   lastFase=faseAhora;
   const q=$('#qr');
   if(q){const l=link();
@@ -1065,7 +1170,7 @@ const player=(n,seat,inv,opts={})=>{const d=inv?null:deckInfo(deckById(opts.deck
 function setFocus(i){if(!S||!S.j[i])return;pid=i;who().set('pid_'+code,i);saveSession();render()}
 async function connect(){if(!store)store=localMode?localStore():DB?await fireStore(DB):localStore()}
 function watch(){
-  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if(S.fase==='sala'&&sheet&&!['decks','deckedit','stats','search','noche','grupo'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
+  store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if((S.fase==='sala'||S.fase==='mulligans')&&sheet&&!['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
   history.replaceState(null,'',link());
 }
 const LOCAL_CODE='LOCAL1';
@@ -1074,7 +1179,7 @@ async function createLocal(){
   const n=myName();if(!n)return;
   if(localGuardada()&&!confirm('Ya tienes una partida sin conexión guardada. ¿Empezar una nueva y borrar la anterior?'))return;
   localMode=true;modoCentral=true;spectator=false;store=localStore();code=LOCAL_CODE;pid=uid();who().set('pid_'+code,pid);
-  await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:true,local:true,noche:null},j:{[pid]:player(n,1,guest)}});
+  await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:true,local:true,noche:null,host:pid},j:{[pid]:player(n,1,guest)}});
   saveSession();watch();toast('📴 Partida local creada: añade a tu grupo o a mano');
 }
 async function resumeLocal(){
@@ -1091,7 +1196,7 @@ async function create(){
     if(noche)await ensureNight(noche);
     code=genCode();
     pid=uid();who().set('pid_'+code,pid);
-    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,noche:noche||null},j:{[pid]:player(n,1,guest)}});
+    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,noche:noche||null,host:pid},j:{[pid]:player(n,1,guest)}});
     saveSession();watch();
     if(noche)toast('🌙 Mesa vinculada a la noche '+noche);
   }catch(e){toast(sinRed?'📴 Sin conexión: usa «Sin conexión · un móvil central»':'No se ha podido crear. Revisa la base de datos y sus reglas.');render()}
@@ -1111,26 +1216,32 @@ async function join(){
     await store.tx(s=>{if(s.fase!=='sala'||Object.keys(s.j).length>=6)return false;const used=Object.values(s.j).map(x=>x.c);s.j[pid]=player(n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!(s.cfg&&s.cfg.invitados));if(used.includes(joinColor))s.j[pid].c=COL.findIndex((_,i)=>!used.includes(i))});saveSession();
   }catch(e){toast('No se ha podido entrar. Revisa la conexión.')}
 }
-/* «Reiniciar»: mesa limpia para la siguiente partida sin salir de la sala.
-   Todos a las vidas iniciales y contadores a cero; se queda en la misma mesa.
-   No confundir con «Nueva partida»/«Revancha», que vuelven a la sala. */
+/* Reiniciar: mesa limpia y otra vez a los mulligans (a cero), sin salir
+   de la mesa ni volver a la sala. */
 function reiniciar(){store.tx(s=>{
   if(s.fase!=='juego'&&s.fase!=='fin')return false;
-  const primero=s.turno&&s.j[s.turno.pid]?s.turno.pid:order(s)[0];
   for(const p of Object.values(s.j)){
     p.vida=s.cfg.vida;p.ms=s.cfg.min*60000;p.usado=0;p.dmg={};p.mana={};
     for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras','mull'])p[k]=0;
     for(const c of Object.values(p.custom||{}))c.v=0;
     delete p.bend;delete p.rendido;delete p.tiempo;
   }
-  delete s.monarca;delete s.inic;delete s.dia;delete s.pausa;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};delete s.fin;
-  s.fase='juego';s.turno={pid:primero,n:1};s.activo=primero;
-  s.inicio=store.now();s.turnoDesde=s.inicio;s.desde=s.inicio;s.log={};
-  addLog(s,{tipo:'sorteo',a:primero});
+  prepararMulligans(s,true);
 })}
+function reconstruirJugadores(s){
+  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,mull:0,listo:false,dmg:{},mana:{},custom:{}}}
+  norm(s);
+}
+/* Revancha: directo a los mulligans con todo a cero (desde ahí se puede
+   volver a la sala si hay que cambiar jugadores o mazos). */
 function rematch(){store.tx(s=>{
-  s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};
-  for(const i in s.j){const p=s.j[i];s.j[i]={n:p.n,c:p.c,rec:p.rec||[],asiento:p.asiento,par:s.cfg.invitados?false:!!p.par,mazo:s.cfg.invitados?null:(p.mazo||null),vida:s.cfg.vida,ms:0,mull:0,dmg:{},mana:{},custom:{}};norm(s)}
+  reconstruirJugadores(s);
+  prepararMulligans(s,true);
+})}
+/* Nueva partida volviendo a la sala, para cambiar jugadores o mazos. */
+function rematchSala(){store.tx(s=>{
+  s.fase='sala';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;delete s.monarca;delete s.inic;delete s.dia;delete s.respuesta;s.respuestas=[];s.votos={mvp:{},villano:{}};delete s.primero;delete s.sorteo;
+  reconstruirJugadores(s);
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
 
@@ -1183,7 +1294,7 @@ function nightHTML(){
   if(!d)return`<h2>🌙 Noche ${esc(nightCode)}</h2><p class="small">Cargando… Si no aparece nada, esa noche aún no existe: créala desde la pantalla inicial o vincula una mesa con este código y se creará sola.</p>`;
   const mesas=Object.values(d.mesas||{}).sort((a,b)=>(b.actualizada||0)-(a.actualizada||0));
   const clas=nightStandings(d);
-  const faseTxt=m=>m.fase==='sala'?'🪑 En sala':m.fase==='juego'?('⚔️ Jugando · turno '+(m.turno||1)):'🏁 Terminada';
+  const faseTxt=m=>m.fase==='sala'?'🪑 En sala':m.fase==='mulligans'?'🃏 Mulligans':m.fase==='juego'?('⚔️ Jugando · turno '+(m.turno||1)):'🏁 Terminada';
   return`<h2>🌙 Noche de Commander</h2><div class="code">${esc(nightCode)}</div>
   <p class="small" style="text-align:center">Comparte este código: quien cree una mesa puede vincularla a la noche y sus resultados cuentan aquí en vivo.</p>
   <button class="p" style="width:100%" data-a="sharenight">📤 Compartir enlace de la noche</button>
@@ -1245,13 +1356,22 @@ document.addEventListener('visibilitychange',()=>{wake();render()});
 /* ---------- toques ---------- */
 const toggle=(key,t,txt)=>play('otro',[{p:key,from:S[key]??null,to:S[key]===t?null:t}],{a:t||'',txt});
 const ACT={
-  create,join,share,start,pass,pause,undomine:undoMine,rematch:()=>{if(confirm('¿Terminar y volver a la sala?')){sheet=null;rematch()}},
+  create,join,share,start,pass,pause,undomine:undoMine,rematch:()=>{sheet=null;rematch()},
+  listo:v=>marcarListo(v),
+  listotodos:()=>todosListos(),
+  sortearprimero:()=>sortearPrimero(),
+  elegirprimero:v=>elegirPrimero(v),
+  jugar:()=>jugar(false),
+  forzarjugar:()=>{const faltan=order(S).filter(i=>!S.j[i].listo).map(i=>name(i));
+    const msg='¿Forzar el inicio?'+(faltan.length?' Aún no están listos: '+faltan.join(', ')+'.':'')+(!S.primero?' Se sorteará quién empieza.':'');
+    if(confirm(msg))jugar(true)},
+  volversala:()=>{if(S&&(S.fase==='juego'||S.fase==='fin')&&!confirm('¿Terminar y volver a la sala?'))return;sheet=null;volverSala()},
   force:()=>{if(confirm('¿Pasar el turno de otro jugador?')){sheet=null;pass();render()}},
   code:()=>{const c=($('#cd').value||'').toUpperCase().trim();if(c){code=c;render()}},
   color:v=>{joinColor=+v;render()},
   guest:()=>{guest=!guest;render()},
   tema:v=>{if(!TEMAS.some(t=>t[0]===v))return;tema=v;ls.set('mz_tema',v);applyTema();render()},
-  reiniciar:()=>{if(confirm('¿Reiniciar la partida? Todos a '+S.cfg.vida+' vidas y contadores a cero, sin salir de esta mesa.')){sheet=null;reiniciar();render()}},
+  reiniciar:()=>{if(confirm('¿Reiniciar? Contadores a cero y de vuelta a los mulligans, sin salir de esta mesa.')){sheet=null;reiniciar();render()}},
   sortearpods:()=>{
     const txt=$('#podnames')?.value||'';
     const vistos=new Set(),nombres=[];
