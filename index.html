@@ -241,10 +241,40 @@ html[data-tema=ahorro] #tutorial .tutbar i{background:#e8e8e8}
 @media(max-width:380px){#tutorial .tutemo{font-size:72px}#tutorial .tutfrase{font-size:18px}}
 @media(max-width:380px){.life{font-size:42px}.me .life{font-size:88px}.pm button{width:76px;height:76px;min-height:76px}.bar button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== Pulido premium: transiciones de pantalla, micro-interacciones y arte de comandantes ===== */
+#cmdart{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;display:flex;flex-wrap:wrap;opacity:0;transition:opacity .6s ease}
+#cmdart.on{opacity:1}
+#cmdart img{flex:1 1 50%;width:50%;height:50%;min-width:0;min-height:0;object-fit:cover;object-position:center 20%;filter:blur(26px) saturate(1.25) brightness(.85);opacity:.34;transform:scale(1.18)}
+#cmdart.n1 img{flex-basis:100%;width:100%;height:100%}
+#cmdart.n2 img{height:100%}
+#cmdart.n3 img:first-child{flex-basis:100%;width:100%;height:50%}
+html[data-tema=ahorro] #cmdart{display:none!important}
+#app.vin>*{animation:vin .26s ease both}
+#app.vin>*:nth-child(2){animation-delay:.03s}
+#app.vin>*:nth-child(3){animation-delay:.06s}
+#app.vin>*:nth-child(4){animation-delay:.09s}
+#app.vin>*:nth-child(n+5){animation-delay:.12s}
+@keyframes vin{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+#sheet.vin{animation:sheetin .24s ease both}
+@keyframes sheetin{from{opacity:0}to{opacity:1}}
+button{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease,background-color .2s ease,border-color .2s ease}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.tile{transition:box-shadow .25s ease,border-color .25s ease}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--oro);box-shadow:inset 3px 3px 8px #0000004d,inset -2px -2px 6px #ffffff0d,0 0 0 3px #e8c46830}
+.cols button{transition:transform .15s ease,box-shadow .15s ease}
+.cols button:active{transform:scale(.92)}
+@media(hover:hover){
+ button:hover{filter:brightness(1.09)}
+ .card{transition:box-shadow .25s ease,transform .25s ease,border-color .25s ease}
+ .bento>.card:hover{transform:translateY(-2px)}
+ .deck,.pod{transition:box-shadow .25s ease,border-color .25s ease}
+}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
+<div id="cmdart" aria-hidden="true"></div><div id="app"></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -1359,16 +1389,37 @@ function sheetHTML(){
   if(k==='rule0'&&S&&!esInvitados())return rule0();
   return'';
 }
-let qrFor='',lastFase=null;
+let qrFor='',lastFase=null,lastPantalla='__ini',lastSheetK='__ini',cmdArtSig='__ini';
+/* Fondo con arte de comandantes: muy difuminado bajo el cristal, solo presentación.
+   Sin comandantes (invitados/sin mazos) se queda el mesh normal; en Ahorro no se muestra. */
+function syncCmdArt(){
+  const el=document.getElementById('cmdart');if(!el)return;
+  let arts=[];
+  if(S&&['sala','mulligans','juego','fin'].includes(S.fase)&&tema!=='ahorro'){
+    const seen=new Set();
+    for(const p of Object.values(S.j||{})){const mz=p&&p.mazo;if(!mz)continue;
+      for(const u of[mz.img,mz.cmd2?mz.img2:'']){if(u&&!seen.has(u)){seen.add(u);arts.push(u)}}}
+    arts=arts.slice(0,4);
+  }
+  const sig=arts.join('|');
+  if(sig!==cmdArtSig){cmdArtSig=sig;
+    el.innerHTML=arts.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('');
+    el.className=arts.length?('n'+arts.length+' on'):'';
+  }
+}
 function render(){
   decks=normDecks(decks);
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   app.innerHTML=!S?home():S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
+  const pantalla=!S?'home':S.fase;
+  if(pantalla!==lastPantalla){lastPantalla=pantalla;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
+  syncCmdArt();
   renderTutorial();
   if(sheet&&(!S||(S.fase!=='sala'&&S.fase!=='mulligans')||['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
-    if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc}else{sheet=null;sh.style.display='none'}
-  }else{sh.style.display='none';sh.innerHTML=''}
+    if(h){sh.innerHTML=`<div><div class="sheetbar"><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc;
+      if(lastSheetK!==sheet.k){lastSheetK=sheet.k;sh.classList.remove('vin');void sh.offsetWidth;sh.classList.add('vin')}}else{sheet=null;sh.style.display='none';lastSheetK=''}
+  }else{sh.style.display='none';sh.innerHTML='';lastSheetK=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
   const rb=$('#respbar'),top=S&&S.fase==='juego'?respTop(S):null;
   if(rb){if(top){rb.innerHTML='✋ ¡'+esc(name(top))+' está respondiendo!<small>Corre su reloj · los demás pausados'+(pilaResp(S).length>1?' · pila: '+pilaResp(S).map(i=>esc(name(i))).join(' → '):'')+'</small>';rb.style.display='block';app.style.paddingBottom='calc(150px + env(safe-area-inset-bottom))'}else{rb.style.display='none';app.style.paddingBottom=''}}
