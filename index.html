@@ -1560,7 +1560,7 @@ function render(){
   if(pantalla!==lastPantalla){lastPantalla=pantalla;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
   syncCmdArt();
   renderTutorial();
-  if(sheet&&(!S||(S.fase!=='sala'&&S.fase!=='mulligans')||['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0,h=sheetHTML();
+  if(sheet&&(!S||(S.fase!=='sala'&&S.fase!=='mulligans')||['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))){const sc=sh.firstChild?.scrollTop||0;let h=sheetHTML();
     if(h){let titulo='Panel';const hm=h.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/);if(hm){const tt=hm[1].replace(/<[^>]+>/g,'').trim();if(tt){titulo=tt;h=h.replace(hm[0],'')}}
       sh.innerHTML=`<div><div class="sheethead"><span class="sheettitle">${esc(titulo)}</span><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕ Cerrar</button></div>${h}</div>`;sh.style.display='flex';sh.firstChild.scrollTop=sc;
       if(lastSheetK!==sheet.k){lastSheetK=sheet.k;sh.classList.remove('vin');void sh.offsetWidth;sh.classList.add('vin')}}else{sheet=null;sh.style.display='none';lastSheetK=''}
