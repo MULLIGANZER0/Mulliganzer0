@@ -6,6 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mulligan Zero">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0d17">
 <title>Mulligan Zero</title>
 <style>
@@ -328,14 +333,27 @@ const COL=['#b91c1c','#1d4ed8','#15803d','#7e22ce','#b45309','#0e7490','#be185d'
 const MANA={W:['⚪','Blanco'],U:['🔵','Azul'],B:['⚫','Negro'],R:['🔴','Rojo'],G:['🟢','Verde'],C:['◇','Incoloro']};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Seguridad: todo lo que llega de Firebase puede venir de OTRO cliente
+   (las reglas dejan escribir a cualquiera que conozca el código de la
+   mesa), así que nada se fía: los números se fuerzan a número con
+   rango, los textos se recortan y las URLs de imagen solo se aceptan
+   si son https limpias (sin comillas ni paréntesis: no pueden romper
+   el CSS ni el HTML). */
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const clampN=(v,a,b,d=0)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,Math.round(n))):d};
+const imgUrl=u=>{u=String(u||'').trim();return /^https:\/\/[^\s'"()\\<>]+$/.test(u)?u:''};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
-const validDb=u=>/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u||'');
 const params=new URLSearchParams(location.search);
-let DB=validDb(params.get('db'))?params.get('db'):validDb(ls.get('db'))?ls.get('db'):'https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app';
+/* Base de datos FIJA: un enlace con ?db=… ya no puede llevar la app a
+   la base de datos de otra persona (los ajustes avanzados se quitaron
+   de la interfaz; el enlace de mesa/espectador sigue funcionando). */
+const DB_DEF='https://mulliganzer0-default-rtdb.europe-west1.firebasedatabase.app';
+let DB=DB_DEF;
 let code=(params.get('m')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=false,gain=0,joinColor=0,spin=false,guest=false;
+let espId=null,aprobarEntrada=true;
 let mute=ls.get('mute')==='1';
 let narrador=ls.get('mz_narrador')==='1';
 const TEMAS=[['dorado','👑 Dorado premium','#e8c468'],['violeta','🔮 Violeta arcano','#a855f7'],['esmeralda','🌿 Esmeralda','#10b981'],['carmesi','🩸 Carmesí','#ef4444'],['azul','🌊 Azul profundo','#3b82f6'],['ahorro','⚫ Ahorro · fondo negro','#000000']];
@@ -441,9 +459,57 @@ function localStore(){
 }
 /* Firebase borra los objetos vacíos: se reponen aquí */
 function norm(s){
-  s.cfg=s.cfg||{min:25,vida:40,extra:0,invitados:false};s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;if(s.cfg.lento===undefined)s.cfg.lento=5;s.j=s.j||{};s.log=s.log||{};
-  for(const p of Object.values(s.j)){p.mazo=p.mazo||null;p.dmg=p.dmg||{};p.mana=p.mana||{};p.custom=p.custom||{};p.listo=!!p.listo;
-    for(const k of['veneno','energia','exp','tax','anillo','mazmorra','storm','rad','velocidad','tesoros','extras','mull'])p[k]=p[k]||0;p.rec=Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})}
+  if(!s||typeof s!=='object')s={};
+  s.cfg=s.cfg&&typeof s.cfg==='object'?s.cfg:{min:25,vida:40,extra:0,invitados:false};
+  s.cfg.invitados=!!s.cfg.invitados;s.cfg.central=!!s.cfg.central;s.cfg.aprobacion=!!s.cfg.aprobacion;
+  s.cfg.min=clampN(s.cfg.min,1,240,25);s.cfg.vida=clampN(s.cfg.vida,1,999,40);s.cfg.extra=clampN(s.cfg.extra,0,600,0);s.cfg.lento=clampN(s.cfg.lento,0,60,5);
+  if(s.cfg.noche)s.cfg.noche=String(s.cfg.noche).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||null;
+  s.j=s.j&&typeof s.j==='object'?s.j:{};s.log=s.log&&typeof s.log==='object'?s.log:{};
+  /* Como mucho 12 asientos (el juego usa 6): fuera claves corruptas. */
+  for(const extra of Object.keys(s.j).sort((a,b)=>num(s.j[a]&&s.j[a].asiento)-num(s.j[b]&&s.j[b].asiento)).slice(12))delete s.j[extra];
+  for(const[id,p]of Object.entries(s.j)){
+    if(!p||typeof p!=='object'){delete s.j[id];continue}
+    p.n=String(p.n||'Jugador').slice(0,24);
+    p.c=clampN(p.c,0,7,7);p.asiento=clampN(p.asiento,0,99,0);
+    p.vida=clampN(p.vida,-999,9999,40);p.ms=clampN(p.ms,0,14400000,0);p.usado=clampN(p.usado,0,86400000,0);
+    p.listo=!!p.listo;p.par=!!p.par;p.bend=!!p.bend;p.rendido=!!p.rendido;p.tiempo=!!p.tiempo;
+    p.dmg=p.dmg&&typeof p.dmg==='object'?p.dmg:{};{const nd={};for(const k of Object.keys(p.dmg).slice(0,12))nd[k]=clampN(p.dmg[k],0,999,0);p.dmg=nd}
+    p.mana=p.mana&&typeof p.mana==='object'?p.mana:{};{const nm={};for(const k of Object.keys(MANA))if(p.mana[k])nm[k]=clampN(p.mana[k],0,999,0);p.mana=nm}
+    p.custom=p.custom&&typeof p.custom==='object'?p.custom:{};{const nc={};for(const k of Object.keys(p.custom).slice(0,12)){const c=p.custom[k];if(c&&typeof c==='object')nc[k]={n:String(c.n||'Contador').slice(0,24),v:clampN(c.v,-999,9999,0)}}p.custom=nc}
+    for(const k of['veneno','energia','exp','tax','mazmorra','storm','rad','tesoros','extras'])p[k]=clampN(p[k],0,999,0);
+    p.velocidad=clampN(p.velocidad,0,4,0);p.anillo=clampN(p.anillo,0,4,0);p.mull=clampN(p.mull,0,99,0);
+    p.rec=(Array.isArray(p.rec)?p.rec:Object.values(p.rec||{})).map(r=>String(r??'').slice(0,120)).filter(Boolean).slice(0,20);
+    /* Mazo sincronizado por otro jugador: textos acotados, imágenes solo https limpias. */
+    if(p.mazo&&typeof p.mazo==='object'){const m=p.mazo;
+      for(const k of['id','nombre','cmd','cmd2'])m[k]=String(m[k]||'').slice(0,90);
+      for(const k of['img','img2','carta','carta2'])m[k]=imgUrl(m[k]);
+      for(const k of['cmdTxt','cmd2Txt'])m[k]=String(m[k]||'').slice(0,1500);
+      for(const k of['cmdTipo','cmd2Tipo','cmdCoste','cmd2Coste'])m[k]=String(m[k]||'').slice(0,120);
+      m.bracket=m.bracket===''||m.bracket==null?'':clampN(m.bracket,0,5,0)||'';m.est=clampN(m.est,0,5,0);m.gc=clampN(m.gc,0,99,0);
+      m.combos=(Array.isArray(m.combos)?m.combos:[]).map(x=>String(x).slice(0,90)).slice(0,20);
+    }else p.mazo=null;
+  }
+  /* Referencias a jugadores que ya no existen: fuera (why() reventaba). */
+  if(s.turno){if(typeof s.turno!=='object'||!s.j[s.turno.pid])delete s.turno;else s.turno.n=clampN(s.turno.n,0,9999,1)}
+  if(s.activo&&!s.j[s.activo])delete s.activo;
+  if(s.monarca&&!s.j[s.monarca])delete s.monarca;
+  if(s.inic&&!s.j[s.inic])delete s.inic;
+  for(const k of['inicio','fin','desde','turnoDesde','creada'])if(s[k]!==undefined)s[k]=num(s[k])||0;
+  /* Historial acotado: como mucho 250 entradas y 60 cambios por entrada. */
+  {const ks=Object.keys(s.log).sort();for(const k of ks.slice(0,-250))delete s.log[k];
+   for(const e of Object.values(s.log)){if(!e||typeof e!=='object')continue;
+     if(Array.isArray(e.ops)&&e.ops.length>60)e.ops=e.ops.slice(0,60);
+     for(const o of e.ops||[])if(o&&typeof o==='object'&&'d'in o)o.d=clampN(o.d,-99999,99999,0);
+     if(typeof e.n==='number')e.n=clampN(e.n,-99999,99999,0);
+     if(typeof e.txt==='string')e.txt=e.txt.slice(0,200)}}
+  /* Peticiones de entrada (aprobación del anfitrión) y espectadores aceptados. */
+  s.pendientes=s.pendientes&&typeof s.pendientes==='object'?s.pendientes:{};
+  {const ks=Object.keys(s.pendientes).sort((a,b)=>num(s.pendientes[a]&&s.pendientes[a].t)-num(s.pendientes[b]&&s.pendientes[b].t));for(const k of ks.slice(0,-20))delete s.pendientes[k];
+   for(const[k,r]of Object.entries(s.pendientes)){if(!r||typeof r!=='object'){delete s.pendientes[k];continue}
+     s.pendientes[k]={n:String(r.n||'Jugador').slice(0,24),c:clampN(r.c,0,7,7),t:num(r.t)||0,esp:!!r.esp,estado:r.estado==='rechazado'?'rechazado':'espera'}}}
+  s.espectadores=s.espectadores&&typeof s.espectadores==='object'?s.espectadores:{};
+  {for(const k of Object.keys(s.espectadores).slice(20))delete s.espectadores[k];
+   for(const[k,r]of Object.entries(s.espectadores)){if(!r||typeof r!=='object'){delete s.espectadores[k];continue}s.espectadores[k]={n:String(r.n||'Espectador').slice(0,24),t:num(r.t)||0}}}
   /* Fase de mulligans: quién empieza y el sorteo de dados interactivo.
      s.sorteo guarda las rondas (solo rondas con al menos una tirada; la
      ronda en curso se deriva de ellas), la última tirada (ult, para
@@ -466,7 +532,9 @@ function norm(s){
       modo,tiradas:rondas,estado,ronda:rondaActualDe(Object.keys(s.j),rondas,modo,estado),ult};
   }else delete s.sorteo;
   if(!['alto','bajo','cerca10'].includes(s.dadoModo))s.dadoModo='alto';
-  if(s.cfg.host&&!s.j[s.cfg.host])delete s.cfg.host;
+  /* cfg.host se conserva aunque el anfitrión salga: hostId() ya valida
+     que siga en la mesa y, si no está, aprueba el jugador más antiguo.
+     Conservarlo permite avisar en la sala de quién era el anfitrión. */
   /* Pila de respuestas: Firebase puede devolver el array como objeto {0:…}.
      Se mantiene s.respuesta (la de arriba) por compatibilidad. */
   let pila=Array.isArray(s.respuestas)?s.respuestas:Object.values(s.respuestas||{});
@@ -938,9 +1006,9 @@ function normAnalysis(a){
 }
 function normDeck(d){
   if(!d||typeof d!=='object')return null;
-  d.id=String(d.id||uid());
-  d.name=String(d.name||'Mazo sin nombre');
-  d.list=String(d.list||'');
+  d.id=String(d.id||uid()).slice(0,60);
+  d.name=String(d.name||'Mazo sin nombre').slice(0,40);
+  d.list=String(d.list||'').slice(0,30000);
   d.cmd=textosDe(d.cmd).slice(0,2);
   d.bracket=d.bracket==null?'':String(d.bracket);
   d.analysis=normAnalysis(d.analysis);
@@ -1177,6 +1245,8 @@ function home(){
   <button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
   <p class="small">Sin internet ni cuenta: añades a los jugadores a mano en este móvil y la partida queda guardada aquí aunque cierres la app.</p>
   <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
+  ${modoCentral?'':`<button style="width:100%;margin-top:8px" class="${!guest&&aprobarEntrada?'on':''}" data-a="aprobar">${guest?'🔓 Aprobar quién entra: no aplica en invitados':aprobarEntrada?'🔒 Aprobar quién entra: activado':'🔓 Aprobar quién entra: desactivado'}</button>
+  <p class="small">${guest?'En partidas de invitados entra quien tenga el código, sin esperas.':aprobarEntrada?'Quien entre con el código o el QR esperará a que tú le aceptes desde la sala: un toque y dentro. Para tu grupo de siempre es el mismo toque de siempre.':'Entra directamente quien tenga el código o el QR, sin que tengas que aceptar a nadie.'}</p>`}
   <label>🌙 Código de noche (opcional, para varias mesas)</label><input id="nightcode" maxlength="6" placeholder="Ej.: K7QX2" style="text-transform:uppercase">
   <label>¿Te han pasado un código?</label><div class="row"><input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Entrar</button></div>`}</div>
   <div class="card"><h2>🌙 Noche de Commander</h2><p class="small">Varias mesas a la vez con una clasificación en vivo. Crea una noche, comparte su código y cada mesa que se vincule sumará sus resultados.</p>
@@ -1191,6 +1261,7 @@ function home(){
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
 </div>`}
+  ${tarjetaInstalar()}
   </div>`;
 }
 const link=()=>location.origin+location.pathname+'?m='+code+(localMode?'&local=1':DB?'&db='+encodeURIComponent(DB):'');
@@ -1202,6 +1273,7 @@ function lobby(){
   const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
   return`${esCentral()?`<div class="card"><h2>${localMode?'📴 Sin conexión · teléfono central':'🖥️ Teléfono central'}</h2><p class="small">${localMode?'Partida local en este móvil, sin internet. Se guarda sola aquí: si cierras la app, al volver podrás continuarla.':'Esta partida se controla entera desde este móvil. Añade aquí a todos los jugadores; nadie más tiene que unirse ni escanear nada.'}</p>${localMode?'':'<button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace para espectadores (opcional)</button>'}</div>`
   :`<div class="card"><p class="s">Escanead para uniros</p><div id="qr"></div><div class="code">${esc(code)}</div><button data-a="share" style="width:100%;margin-top:8px">Compartir enlace</button><button data-a="sharecentral" style="width:100%;margin-top:8px">📺 Enlace de pantalla central / espectadores</button></div>`}
+  ${aprobacionHTML()}
   <div class="card"><h2>Jugadores (${o.length}/6) · orden de turno</h2>${o.map((i,n)=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]};padding-left:8px">${esc(S.j[i].n)}${i===pid?(esCentral()?' 🎮':' (tú)'):''}</span><button data-a="up" data-v="${esc(i)}" ${n?'':'disabled'}>↑</button><button data-a="kick" data-v="${esc(i)}">✕</button></div>${esCentral()&&!esInvitados()?`<div class="row" style="margin:2px 0 10px"><select class="g" style="width:auto" onchange="ACT.playerdeck('${esc(i)}',this.value)">${deckOpts(S.j[i].mazo&&S.j[i].mazo.id)}</select><button data-a="partnerplayer" data-v="${esc(i)}" class="${S.j[i].par?'on':''}">2 comandantes</button></div>`:''}`).join('')}
   ${esCentral()&&grupo.length?`<button class="p" style="width:100%;margin-top:8px" data-a="addgrupo">👥 Añadir mi grupo de un toque (${grupo.length})</button>`:''}
   ${!esCentral()&&grupo.length?`<p class="small">👥 Tu grupo guardado: ${grupo.map(g=>esc(g.n)).join(' · ')}. En mesa central o de invitados se añaden de un toque; aquí cada uno entra con el QR o el código.</p>`:''}
@@ -1548,7 +1620,7 @@ function syncCmdArt(){
   if(S&&['sala','mulligans','juego','fin'].includes(S.fase)&&tema!=='ahorro'){
     const seen=new Set();
     for(const p of Object.values(S.j||{})){const mz=p&&p.mazo;if(!mz)continue;
-      for(const u of[mz.img,mz.cmd2?mz.img2:'']){if(u&&!seen.has(u)){seen.add(u);arts.push(u)}}}
+      for(const u of[mz.img,mz.cmd2?mz.img2:'']){const lu=imgUrl(u);if(lu&&!seen.has(lu)){seen.add(lu);arts.push(lu)}}}
     arts=arts.slice(0,4);
   }
   const sig=arts.join('|');
@@ -1557,11 +1629,67 @@ function syncCmdArt(){
     el.className=arts.length?('n'+arts.length+' on'):'';
   }
 }
+/* ---------- aprobación de entrada ----------
+   La mesa puede exigir que el anfitrión acepte a quien entra con el
+   código/QR (jugadores y espectadores). Es un control DENTRO de la
+   app: las reglas de Firebase no cambian, así que alguien técnico con
+   acceso directo a la base de datos podría saltárselo; para un
+   gracioso normal es barrera de sobra. Los códigos NO cambian. */
+const miPeticion=()=>{if(!S||!pid)return null;const r=(S.pendientes||{})[pid];return r?{id:pid,n:r.n,esp:false,estado:r.estado}:null};
+const miPeticionEsp=()=>{if(!S)return null;const id=espId||who().get('esp_'+code);if(!id)return null;const r=(S.pendientes||{})[id];return r?{id,n:r.n,esp:true,estado:r.estado}:null};
+const espAceptado=()=>{const id=espId||who().get('esp_'+code);return !!(id&&S&&S.espectadores&&S.espectadores[id])};
+function esperaHTML(esp,nombre){
+  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1></div>
+  <div class="card"><h2>🔒 Esperando a que el anfitrión te acepte…</h2>
+  <p class="small">${esp?'Has pedido ver la mesa <b>'+esc(code)+'</b> como espectador.':'Has pedido entrar en la mesa <b>'+esc(code)+'</b> como <b>'+esc(nombre||'')+'</b>.'} Cuando el anfitrión te acepte, esta pantalla se abrirá sola: déjala abierta. Todavía no ves la partida.</p>
+  <div class="primeroBig">⏳ Esperando…</div>
+  <button class="r" style="width:100%;margin-top:10px" data-a="cancelarpeticion">✕ Cancelar y salir</button></div>`;
+}
+function rechazadoHTML(){
+  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1></div>
+  <div class="card"><h2>🚪 El anfitrión no te ha aceptado</h2>
+  <p class="small">No has entrado en esta mesa. Si crees que es un error, pídele al anfitrión que te acepte y vuelve a entrar con el código.</p>
+  <button class="p" style="width:100%;margin-top:10px" data-a="cancelarpeticion">Volver al inicio</button></div>`;
+}
+function puertaHTML(){
+  if(!S)return null;
+  if(spectator){
+    if(!S.cfg||!S.cfg.aprobacion||esCentral())return null;
+    if(espAceptado())return null;
+    const r=miPeticionEsp();
+    if(r)return r.estado==='rechazado'?rechazadoHTML():esperaHTML(true,r.n);
+    return esperaHTML(true,'');
+  }
+  if(pid&&S.j[pid])return null;
+  const r=miPeticion();
+  if(r)return r.estado==='rechazado'?rechazadoHTML():esperaHTML(false,r.n);
+  return null;
+}
+/* Panel del anfitrión en la sala: peticiones y activar/desactivar. Si
+   el anfitrión salió, aprueba el jugador más antiguo (hostId ya cae en
+   el primer asiento) y el panel lo avisa. */
+function aprobacionHTML(){
+  if(!S||!S.cfg||esCentral()||localMode)return'';
+  const espera=Object.entries(S.pendientes||{}).filter(([,r])=>r.estado!=='rechazado');
+  const soyAprobador=!!(pid&&pid===hostId(S));
+  if(!soyAprobador){
+    if(!S.cfg.aprobacion&&!espera.length)return'';
+    return`<div class="card"><h2>🔒 Aprobación de entrada</h2><p class="small">${S.cfg.aprobacion?'En esta mesa el anfitrión acepta a quien entra con el código o el QR.':'Aprobación desactivada.'}${espera.length?' Hay '+espera.length+' esperando aceptación.':''}</p></div>`;
+  }
+  let h=`<div class="card"><h2>🔒 Aprobación de entrada</h2>`;
+  if(S.cfg.host&&S.cfg.host!==pid)h+=`<p class="small">El anfitrión salió de la mesa: ahora apruebas tú, por ser el jugador más antiguo.</p>`;
+  if(espera.length){
+    h+=`<p class="small"><b>Quieren entrar</b> · un toque y dentro:</p>`+espera.map(([id,r])=>`<div class="st"><span class="g" style="border-left:8px solid ${COL[r.c]||COL[7]};padding-left:8px">${r.esp?'👀 Espectador · ':''}<b>${esc(r.n)}</b></span></div><div class="row" style="margin:2px 0 10px"><button class="p g" data-a="aceptar" data-v="${esc(id)}">✅ Aceptar</button><button class="r" data-a="rechazar" data-v="${esc(id)}">❌ Rechazar</button></div>`).join('');
+  }else h+=`<p class="small">${S.cfg.aprobacion?'Nadie esperando ahora. Quien entre con el código o el QR te aparecerá aquí para aceptarlo.':'Ahora entra directamente quien tenga el código o el QR.'}</p>`;
+  h+=`<button style="width:100%;margin-top:8px" data-a="cfgaprobar">${S.cfg.aprobacion?'🔓 Desactivar aprobación':'🔒 Activar aprobación de entrada'}</button></div>`;
+  return h;
+}
 function render(){
   decks=normDecks(decks);
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
-  app.innerHTML=!S?home():S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
+  const puerta=puertaHTML();
+  app.innerHTML=puerta!==null?puerta:!S?home():S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
   const pantalla=!S?'home':S.fase;
   if(pantalla!==lastPantalla){lastPantalla=pantalla;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
   syncCmdArt();
@@ -1593,6 +1721,7 @@ const player=(n,seat,inv,opts={})=>{const d=inv?null:deckInfo(deckById(opts.deck
 function setFocus(i){if(!S||!S.j[i])return;pid=i;who().set('pid_'+code,i);saveSession();render()}
 async function connect(){if(!store)store=localMode?localStore():DB?await fireStore(DB):localStore()}
 function watch(){
+  if(spectator&&!espId)espId=who().get('esp_'+code);
   store.watch(code,v=>{S=v?norm(v):null;if(S){effects();syncNight();if(pid&&S.j[pid])saveSession();if((S.fase==='sala'||S.fase==='mulligans')&&sheet&&!['decks','deckedit','stats','search','noche','grupo','rule0'].includes(sheet.k))sheet=null}render();wake()},e=>toast('Error de la base de datos: '+e.message));
   history.replaceState(null,'',link());
 }
@@ -1619,9 +1748,10 @@ async function create(){
     if(noche)await ensureNight(noche);
     code=genCode();
     pid=uid();who().set('pid_'+code,pid);
-    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,noche:noche||null,host:pid},j:{[pid]:player(n,1,guest)}});
+    await store.create(code,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:guest,central:modoCentral,aprobacion:!guest&&!modoCentral&&aprobarEntrada,noche:noche||null,host:pid},j:{[pid]:player(n,1,guest)}});
     saveSession();watch();
     if(noche)toast('🌙 Mesa vinculada a la noche '+noche);
+    if(!guest&&!modoCentral&&aprobarEntrada)toast('🔒 Mesa con aprobación: acepta a quien quiera entrar desde la sala');
   }catch(e){toast(sinRed?'📴 Sin conexión: usa «Sin conexión · un móvil central»':'No se ha podido crear. Revisa la base de datos y sus reglas.');render()}
 }
 async function join(){
@@ -1635,6 +1765,11 @@ async function join(){
     const same=Object.keys(v.j||{}).find(i=>v.j[i].n.toLowerCase()===n.toLowerCase());
     if(same&&confirm('Ya hay un «'+n+'» en la mesa. ¿Eres tú?')){ACT.claim(same);return}
     if(Object.keys(v.j||{}).length>=6){toast('La mesa está llena');return}
+    if(v.cfg&&v.cfg.aprobacion){
+      pid=uid();who().set('pid_'+code,pid);
+      await store.tx(s=>{if(s.fase!=='sala')return false;s.pendientes=s.pendientes||{};s.pendientes[pid]={n,c:joinColor,t:store.now(),esp:false,estado:'espera'}});
+      watch();toast('🔒 Petición enviada: el anfitrión tiene que aceptarte');return;
+    }
     pid=uid();who().set('pid_'+code,pid);
     await store.tx(s=>{if(s.fase!=='sala'||Object.keys(s.j).length>=6)return false;const used=Object.values(s.j).map(x=>x.c);s.j[pid]=player(n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!(s.cfg&&s.cfg.invitados));if(used.includes(joinColor))s.j[pid].c=COL.findIndex((_,i)=>!used.includes(i))});saveSession();
   }catch(e){toast('No se ha podido entrar. Revisa la conexión.')}
@@ -1699,13 +1834,33 @@ const sesionGuardada=()=>{const x=jget('mz_sesion',null);return x&&x.code&&x.pid
    La noche se guarda en mesas/N-CODIGO para funcionar con las reglas actuales
    de Firebase (mesas/$m lectura y escritura) sin tocar nada. */
 const nightKey=c=>'N-'+c;
+/* La noche también vive bajo mesas/ y la puede escribir cualquiera que
+   conozca su código: se sanea igual que una mesa antes de pintarla. */
+function normNight(d){
+  if(!d||typeof d!=='object')return d;
+  const out={tipo:'noche',creada:num(d.creada)||0,mesas:{}};
+  const mesas=d.mesas&&typeof d.mesas==='object'?d.mesas:{};
+  for(const[k,m]of Object.entries(mesas).slice(0,30)){
+    if(!m||typeof m!=='object')continue;
+    const jug=(Array.isArray(m.jugadores)?m.jugadores:Object.values(m.jugadores||{})).slice(0,12)
+      .map(j=>({n:String(j&&j.n||'Jugador').slice(0,24),cmd:String(j&&j.cmd||'').slice(0,90),vida:clampN(j&&j.vida,-999,9999,0)}));
+    const res={};let n=0;
+    for(const[rk,r]of Object.entries(m.resultados&&typeof m.resultados==='object'?m.resultados:{})){
+      if(n++>=50)break;if(!r||typeof r!=='object')continue;
+      res[rk]={ganador:String(r.ganador||'Empate').slice(0,24),turnos:clampN(r.turnos,0,9999,0),fecha:num(r.fecha)||0,
+        jugadores:(Array.isArray(r.jugadores)?r.jugadores:[]).slice(0,12).map(j=>({n:String(j&&j.n||'Jugador').slice(0,24),cmd:String(j&&j.cmd||'').slice(0,90)}))};
+    }
+    out.mesas[k]={codigo:String(m.codigo||k).slice(0,8),fase:['sala','mulligans','juego','fin'].includes(m.fase)?m.fase:'sala',turno:clampN(m.turno,0,9999,0),jugadores:jug,resultados:res,actualizada:num(m.actualizada)||0};
+  }
+  return out;
+}
 const genCode=()=>{const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789';return Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>abc[x%abc.length]).join('')};
 async function ensureNight(c){await connect();const v=await store.getKey(nightKey(c));if(!v)await store.createKey(nightKey(c),{tipo:'noche',creada:store.now(),mesas:{}})}
 async function openNight(c){
   c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(!c){toast('Escribe el código de la noche');return}
   try{await connect()}catch(e){toast('Sin conexión con la base de datos');return}
   nightCode=c;nightData=null;if(nightOff)nightOff();
-  nightOff=store.watchKey(nightKey(c),v=>{nightData=v;if(sheet&&sheet.k==='noche')render()});
+  nightOff=store.watchKey(nightKey(c),v=>{nightData=v?normNight(v):v;if(sheet&&sheet.k==='noche')render()});
   sheet={k:'noche'};render();
 }
 async function createNight(){const c=genCode();try{await ensureNight(c);toast('🌙 Noche creada: '+c);openNight(c)}catch(e){toast('No se ha podido crear la noche')}return c}
@@ -1828,6 +1983,7 @@ const ACT={
   tutprev:()=>{if(tutorial>0){tutorial--;renderTutorial()}},
   tutskip:()=>cerrarTutorial(),
   tutdismiss:()=>{ls.set('mz_tutorial_visto','1');render()},
+  installapp:()=>instalarApp(),
   reiniciar:()=>{if(confirm('¿Reiniciar? Contadores a cero y de vuelta a los mulligans, sin salir de esta mesa.')){sheet=null;reiniciar();render()}},
   sortearpods:()=>{
     const txt=$('#podnames')?.value||'';
@@ -1852,6 +2008,23 @@ const ACT={
   kick:v=>{if(confirm('¿Quitar a este jugador?'))store.tx(s=>{delete s.j[v]})},
   partner:()=>store.tx(s=>{s.j[pid].par=!s.j[pid].par}),
   claim:v=>{pid=v;who().set('pid_'+code,v);seen=null;saveSession();render()},
+  aprobar:()=>{aprobarEntrada=!aprobarEntrada;render()},
+  cfgaprobar:()=>store.tx(s=>{if(s.cfg)s.cfg.aprobacion=!s.cfg.aprobacion}),
+  aceptar:id=>{const r=S&&S.pendientes&&S.pendientes[id];if(!r)return;
+    if(!r.esp&&Object.keys(S.j).length>=6){toast('La mesa está llena (6)');return}
+    store.tx(s=>{const q=s.pendientes&&s.pendientes[id];if(!q)return false;delete s.pendientes[id];
+      if(q.esp){s.espectadores=s.espectadores||{};s.espectadores[id]={n:q.n,t:store.now()}}
+      else{if(Object.keys(s.j).length>=6)return false;
+        const seat=Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1;
+        s.j[id]=player(q.n,seat,!!s.cfg.invitados,{deck:'',c:q.c,rec:[]});
+        const usados=Object.values(s.j).map(x=>x.c);
+        if(usados.filter(c=>c===q.c).length>1){const libre=COL.findIndex((_,i)=>!usados.includes(i));if(libre>=0)s.j[id].c=libre}
+      }});
+    toast(r.esp?'👀 Espectador aceptado':'✅ Aceptado: '+r.n)},
+  rechazar:id=>{store.tx(s=>{if(s.pendientes&&s.pendientes[id])s.pendientes[id].estado='rechazado'});toast('❌ Petición rechazada')},
+  cancelarpeticion:()=>{const id=spectator?(espId||who().get('esp_'+code)):pid;
+    if(id&&store)store.tx(s=>{if(s.pendientes)delete s.pendientes[id]});
+    clearSession();setTimeout(()=>{location.href=location.pathname},450)},
   leave:()=>{clearSession();location.href=location.pathname},
   salir:()=>salirMesa(),
   open:v=>{sheet={k:'player',t:v};render()},
@@ -2037,7 +2210,16 @@ const ACT={
       if(!v||!v.j||!v.j[pid]){clearSession();code='';pid=null;S=null;toast('Esa mesa ya no existe o ya no estás en ella');render();return}
       who().set('pid_'+code,pid);watch();toast('↩️ De vuelta en tu mesa, '+(v.j[pid].n||''));
     }catch(e){toast('Sin conexión con la base de datos')}},
-  spectate:async()=>{spectator=true;try{await connect();watch()}catch(e){toast('Sin conexión con la base de datos')}},
+  spectate:async()=>{spectator=true;try{await connect();const v=code?await store.get(code):null;watch();
+    if(v&&v.cfg&&v.cfg.aprobacion&&!v.cfg.central){
+      espId=who().get('esp_'+code);
+      if(!espId||!((v.espectadores&&v.espectadores[espId])||(v.pendientes&&v.pendientes[espId]))){
+        espId=uid();who().set('esp_'+code,espId);
+        const nm=($('#nm')?.value||'').trim().slice(0,14)||'Espectador';
+        await store.tx(s=>{s.pendientes=s.pendientes||{};s.pendientes[espId]={n:nm,c:7,t:store.now(),esp:true,estado:'espera'}});
+        toast('🔒 Petición de espectador enviada: el anfitrión tiene que aceptarte');
+      }
+    }}catch(e){toast('Sin conexión con la base de datos')}},
   sharecentral:()=>{const l=link()+'&esp=1';navigator.share?navigator.share({title:'Mulligan Zero · pantalla central',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace de pantalla central copiado'),()=>prompt('Copia el enlace',l))},
   dicex:()=>{const n=Math.min(1000,Math.max(2,parseInt($('#dx')?.value)||0));if(!n){toast('Escribe cuántas caras');return}ACT.dice('d'+n)},
   addrec:()=>{const v=($('#recnew')?.value||'').trim();if(!v)return;store.tx(s=>{const p=s.j[pid];p.rec=p.rec||[];p.rec.push(v);jset('mz_recatorios',p.rec)});setTimeout(render,50)},
@@ -2132,7 +2314,7 @@ document.addEventListener('pointerdown',e=>{
   if(h){e.preventDefault();const d=+h.dataset.hold;hold={d,long:false};
     hold.t=setTimeout(()=>{hold.long=true;bump(pid,'vida',d*5);hold.i=setInterval(()=>bump(pid,'vida',d*5),600)},450)}
   if(e.target.closest('#drag')){e.preventDefault();drag=true;
-    const mz=S&&S.j[pid]&&S.j[pid].mazo;$('#ghost').innerHTML=mz&&mz.img?`<img src="${esc(mz.img)}" alt="">`:'⚔️';move(e)}
+    const mz=S&&S.j[pid]&&S.j[pid].mazo;$('#ghost').innerHTML=mz&&imgUrl(mz.img)?`<img src="${esc(imgUrl(mz.img))}" alt="">`:'⚔️';move(e)}
 });
 const dropAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');
 function move(e){
@@ -2162,6 +2344,32 @@ setInterval(()=>{
   checkTime();
 },250);
 
+/* ---------- PWA instalable (sin tiendas) ----------
+   Manifest e iconos son archivos del repo (manifest.json, icons/) y el
+   service worker es sw.js: network-first para la página, para que nadie
+   se quede atrapado en una versión vieja. La tarjeta «Instala la app»
+   solo aparece en la pantalla inicial y desaparece si ya está instalada. */
+let pwaPrompt=null;
+function pwaInstalada(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function esIOSPWA(){return /iphone|ipad|ipod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e;if(!code&&!sheet)render()});
+window.addEventListener('appinstalled',()=>{pwaPrompt=null;render()});
+async function instalarApp(){
+  if(!pwaPrompt)return;
+  const p=pwaPrompt;pwaPrompt=null;
+  try{p.prompt();await p.userChoice}catch(e){}
+  render();
+}
+function tarjetaInstalar(){
+  if(pwaInstalada())return'';
+  if(pwaPrompt)return`<div class="card"><h2>📲 Instala la app</h2><p class="small">Ten Mulligan Zero en tu pantalla de inicio: a pantalla completa, sin barra del navegador y con su propio icono.</p><button class="p" style="width:100%;margin-top:8px" data-a="installapp">📲 Instalar Mulligan Zero</button></div>`;
+  if(esIOSPWA())return`<div class="card"><h2>📲 Instala la app</h2><p class="small">En iPhone se instala desde Safari, en tres toques:</p><div class="row" style="margin-top:8px"><span class="badge">1 · Pulsa Compartir</span><span class="badge">2 · «Añadir a pantalla de inicio»</span><span class="badge">3 · Abre el icono ⚔️</span></div></div>`;
+  return`<div class="card"><h2>📲 Instala la app</h2><p class="small">Abre el menú de tu navegador (⋮) y elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b>: Mulligan Zero quedará como una app, a pantalla completa y con su icono.</p></div>`;
+}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+
 /* Parallax suave del fondo (mesh) y la portada: solo presentación.
    Respeta prefers-reduced-motion y el tema Ahorro (capas ocultas). */
 (()=>{
@@ -2183,7 +2391,7 @@ setInterval(()=>{
 window.addEventListener('offline',()=>{sinRed=true;if(!localMode)online=false;render()});
 window.addEventListener('online',()=>{sinRed=false;render()});
 (async()=>{
-  if(params.get('db')&&validDb(params.get('db')))ls.set('db',DB);
+  if(params.get('db'))try{localStorage.removeItem('db')}catch(e){}
   if(localMode){authCargando=false;modoCentral=true;if(!code)code=LOCAL_CODE}
   else if(sinRed){authCargando=false}
   else initAuth();
