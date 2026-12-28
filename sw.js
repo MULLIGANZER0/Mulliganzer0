@@ -5,7 +5,7 @@
    - Todo lo demás (Firebase, Scryfall, Moxfield, otros orígenes) no se toca.
    Para forzar limpieza total, sube el número de MZ_CACHE. */
 'use strict';
-const MZ_CACHE = 'mz-pwa-v1';
+const MZ_CACHE = 'mz-pwa-v2';
 const SCOPE = self.registration.scope;
 const INDEX = SCOPE + 'index.html';
 const PRECACHE = [
