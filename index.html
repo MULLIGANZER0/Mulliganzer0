@@ -297,6 +297,24 @@ html[data-tema=ahorro] .expcard.primero{outline-color:#fff}
     La barra superior común NO se gira: es información compartida. */
  body.expres .expcard.gir,body.expres .expgrid .tile.gir{transform:rotate(180deg)}
  body.expres .expgrid .tile.gir.over{transform:rotate(180deg) scale(1.04)}
+ /* --- Orden ALREDEDOR de la mesa: recorriendo la mesa en el
+    sentido de las agujas del reloj, los jugadores tienen que ir
+    seguidos (1, 2, 3, 4…), así que la fila inferior se pinta al
+    revés: con 4, abajo quedan el 4 a la izquierda y el 3 a la
+    derecha; con 5 y 6 pasa lo mismo con su fila de abajo. Es
+    solo en qué celda se pinta cada uno (la propiedad «order» de
+    la rejilla): ni el orden de turno ni quién es quién cambian,
+    y en vertical no se toca nada. Con 2 y 3 no hace falta: el
+    de abajo va solo y el recorrido ya sale en orden. La rejilla
+    del fin de partida (.expfin) es un resumen compartido y
+    mantiene el orden normal. */
+ body.expres .expprev.c4>:nth-child(3),body.expres .expgrid:not(.expfin).c4>:nth-child(3){order:4}
+ body.expres .expprev.c4>:nth-child(4),body.expres .expgrid:not(.expfin).c4>:nth-child(4){order:3}
+ body.expres .expprev.c5>:nth-child(4),body.expres .expgrid:not(.expfin).c5>:nth-child(4){order:5}
+ body.expres .expprev.c5>:nth-child(5),body.expres .expgrid:not(.expfin).c5>:nth-child(5){order:4}
+ body.expres .expprev.c6>:nth-child(4),body.expres .expgrid:not(.expfin).c6>:nth-child(4){order:6}
+ body.expres .expprev.c6>:nth-child(5),body.expres .expgrid:not(.expfin).c6>:nth-child(5){order:5}
+ body.expres .expprev.c6>:nth-child(6),body.expres .expgrid:not(.expfin).c6>:nth-child(6){order:4}
 }
 /* Horizontal en pantallas estrechas (740×360): la previa de 3
    columnas necesita todo más pequeño para no desbordar. */
