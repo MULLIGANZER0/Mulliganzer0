@@ -356,6 +356,7 @@ let pid=null,S=null,store=null,sheet=null,online=true,seen=null,amount=1,others=
 let espId=null,aprobarEntrada=true;
 let mute=ls.get('mute')==='1';
 let narrador=ls.get('mz_narrador')==='1';
+let narradorEstilo=ls.get('mz_narrador_estilo')==='megafonia'?'megafonia':'natural';
 const TEMAS=[['dorado','👑 Dorado premium','#e8c468'],['violeta','🔮 Violeta arcano','#a855f7'],['esmeralda','🌿 Esmeralda','#10b981'],['carmesi','🩸 Carmesí','#ef4444'],['azul','🌊 Azul profundo','#3b82f6'],['ahorro','⚫ Ahorro · fondo negro','#000000']];
 let tema=TEMAS.some(t=>t[0]===ls.get('mz_tema'))?ls.get('mz_tema'):'dorado';
 function applyTema(){document.documentElement.dataset.tema=tema;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim()||'#0f0d17'}
@@ -377,7 +378,7 @@ const TUTORIAL=[
  ['⚔️🧮💥','Calculadora de combate','Suma la fuerza de tus atacantes, repártelos entre rivales y aplica todo el daño de golpe.'],
  ['👏😱🔥','Reacciones','Manda un emoji y aparecerá enorme en las pantallas de los demás.'],
  ['🎲🔎🃏','Dados y cartas','Tira dados o moneda desde el menú y busca cualquier carta sin salir de la partida: el reloj se pausa.'],
- ['🎙️💀🗣️','Narradora','Actívala en el menú y anunciará solo las muertes, diciendo quién ha matado a quién.'],
+ ['🎙️💀🗣️','Narradora','Actívala en el menú y anunciará solo las muertes, diciendo quién ha matado a quién. Elige su voz: 🎙️ Natural o 🤖 Megafonía («Nombre, eliminado.»).'],
  ['⭐😈🗳️','MVP y villano','Al acabar la partida, todos votan al MVP y al villano, con resultados en vivo.'],
  ['🌙👥🏆','Noche y tu grupo','Vincula varias mesas a una Noche de Commander con clasificación, y guarda tu grupo para añadirlo de un toque.'],
  ['⚫🔋🎨','Temas y ahorro','Cambia el tema en la pantalla inicial; el ⚫ Ahorro pone fondo negro para gastar menos batería en partidas largas.']
@@ -791,8 +792,44 @@ function checkTime(){
 }
 
 /* ---------- sonido ---------- */
-let ac=null;
-function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+/* iPhone/Safari iOS: el audio web nace BLOQUEADO hasta que un gesto del
+   usuario (toque) crea/reanuda el AudioContext, y la síntesis de voz
+   necesita una primera utterance dentro de un gesto para «despertar».
+   Sin esto, los tonos y la narradora suenan cuando quieren… o nunca.
+   Por eso: desbloquearAudio() se llama en el primer pointerdown/touchend/
+   click y en cada gesto (es barato), crea el contexto, lo reanuda si
+   está 'suspended'/'interrupted', calienta speechSynthesis con una
+   utterance vacía a volumen 0 y pide las voces (getVoices suele venir
+   vacío hasta el evento voiceschanged). */
+let ac=null,vozCalentada=false,avisoAudioDado=ls.get('mz_aviso_audio')==='1',vigilandoAudio=false;
+const esIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&(ac.state==='suspended'||ac.state==='interrupted'))ac.resume();return ac}
+function calentarVoz(){
+  if(vozCalentada||!window.speechSynthesis)return;
+  try{speechSynthesis.getVoices();
+    const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.rate=1;
+    speechSynthesis.speak(u);vozCalentada=true;
+  }catch(e){}
+}
+function desbloquearAudio(){
+  const a=audio();
+  if(window.speechSynthesis)speechSynthesis.getVoices();
+  if(a&&a.state==='running')calentarVoz();
+  else if(a&&a.resume){const p=a.resume();if(p&&p.then)p.then(()=>{if(ac&&ac.state==='running')calentarVoz()}).catch(()=>{})}
+  vigilarAudio();
+}
+/* Si tras intentarlo en un gesto el contexto sigue sin estar 'running',
+   en iPhone lo más probable es el interruptor físico de silencio o el
+   volumen: no se puede saltar por código, así que se avisa UNA sola vez
+   (queda guardado) y no se vuelve a molestar. */
+function vigilarAudio(){
+  if(!esIOS||avisoAudioDado||vigilandoAudio)return;vigilandoAudio=true;
+  setTimeout(()=>{vigilandoAudio=false;
+    if(avisoAudioDado)return;
+    if(ac&&ac.state!=='running'){avisoAudioDado=true;ls.set('mz_aviso_audio','1');
+      toast('🔇 Si no oyes la app en tu iPhone: quita el modo silencio (interruptor lateral) y sube el volumen')}
+  },400);
+}
 function tone(f,d,at=0,type='sine',vol=.25,to){
   const a=audio();if(!a||mute)return;const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
@@ -828,28 +865,74 @@ function vozNarradora(){
     return p};
   return es.sort((a,b)=>puntua(b)-puntua(a))[0]||null;
 }
-function narrar(txt){
-  if(!narrador||!window.speechSynthesis||!txt)return;
+/* Estilo «🤖 Megafonía»: locutora robótica genérica de megafonía (sin
+   imitar ninguna voz concreta). Voz española lo más neutra y monótona
+   disponible: se penalizan las voces femeninas «de chica», las naturales/
+   premium y se prefiere un tono neutro; se lee con pitch bajo y ritmo
+   algo más lento para el efecto altavoz. */
+function vozMegafonia(){
+  if(!window.speechSynthesis)return null;
+  const voces=speechSynthesis.getVoices()||[];
+  const es=voces.filter(v=>/^es([-_]|$)/i.test(v.lang));
+  const puntua=v=>{const n=(v.name||'').toLowerCase();let p=0;
+    if(/^es[-_]es/i.test(v.lang))p+=3;
+    if(/natural|neural|premium|enhanced|online/.test(n))p-=6;
+    VOCES_CHICA.forEach(x=>{if(n.includes(x))p-=10});
+    if(/pablo|jorge|carlos|diego|miguel|masculin|male|hombre/.test(n))p+=4;
+    if(v.default)p+=1;
+    return p};
+  return es.sort((a,b)=>puntua(b)-puntua(a))[0]||null;
+}
+function hablar(txt){
+  if(!window.speechSynthesis||!txt)return;
   try{
-    const u=new SpeechSynthesisUtterance(txt);u.lang='es-ES';u.rate=1.0;u.pitch=1.05;
-    const v=vozNarradora();if(v){u.voice=v;u.lang=v.lang}
+    const u=new SpeechSynthesisUtterance(txt);
+    if(narradorEstilo==='megafonia'){
+      u.lang='es-ES';u.rate=0.9;u.pitch=0.7;
+      const v=vozMegafonia();if(v){u.voice=v;u.lang=v.lang}
+    }else{
+      u.lang='es-ES';u.rate=1.0;u.pitch=1.05;
+      const v=vozNarradora();if(v){u.voice=v;u.lang=v.lang}
+    }
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(e){}
 }
+function narrar(txt){
+  if(!narrador)return;
+  hablar(txt);
+}
+const narradorEstiloUI=()=>narrador?`<div class="row" style="margin-top:8px"><span class="g">🗣️ Estilo de voz:</span><button class="g ${narradorEstilo==='natural'?'on':''}" data-a="narradorestilo" data-v="natural">🎙️ Natural</button><button class="g ${narradorEstilo==='megafonia'?'on':''}" data-a="narradorestilo" data-v="megafonia">🤖 Megafonía</button></div>`:'';
 if(window.speechSynthesis){speechSynthesis.getVoices();
   if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices())}
 /* Quién lo mató: último daño (vida/comandante) registrado contra él.
    Rendición, veneno o reloj: frase acorde, sin inventar asesino. */
+function asesinoDe(i){
+  const ops=Object.values(S.log).filter(e=>!e.undone&&e.por&&e.por!==i&&['dano','cmd'].includes(e.tipo)
+    &&(e.ops||[]).some(o=>o.p==='j/'+i+'/vida'&&o.d<0)).sort((a,b)=>b.t-a.t);
+  return ops.length&&S.j[ops[0].por]?name(ops[0].por):null;
+}
 function fraseMuerte(i){
   const p=S.j[i],n=name(i);
   if(p.rendido)return '¡'+n+' se ha rendido!';
   if(p.tiempo&&p.vida>0&&p.veneno<10)return '¡'+n+' se ha quedado sin tiempo!';
   if(p.veneno>=10&&p.vida>0)return '¡'+n+' ha caído por el veneno!';
-  const ops=Object.values(S.log).filter(e=>!e.undone&&e.por&&e.por!==i&&['dano','cmd'].includes(e.tipo)
-    &&(e.ops||[]).some(o=>o.p==='j/'+i+'/vida'&&o.d<0)).sort((a,b)=>b.t-a.t);
-  const asesino=ops.length&&S.j[ops[0].por]?name(ops[0].por):null;
+  const asesino=asesinoDe(i);
   return asesino?'¡'+n+' ha caído a manos de '+asesino+'!':'¡'+n+' ha caído!';
 }
+/* Frase estilo megafonía: seca y sin exclamaciones. La app no guarda el
+   género de cada jugador, así que no se inventa: sin «Jugador/Jugadora»,
+   solo «{nombre}, eliminado.». Si hay autor registrado de la eliminación,
+   se añade detrás de la frase principal. */
+function fraseMegafonia(i){
+  const p=S.j[i],n=name(i);
+  let f=n+', eliminado.';
+  if(!(p.rendido||(p.tiempo&&p.vida>0&&p.veneno<10)||(p.veneno>=10&&p.vida>0))){
+    const asesino=asesinoDe(i);
+    if(asesino)f+=' A manos de '+asesino+'.';
+  }
+  return f;
+}
+const fraseMuerteEstilo=i=>narradorEstilo==='megafonia'?fraseMegafonia(i):fraseMuerte(i);
 
 /* ---------- avisos ---------- */
 function toast(msg,undoId){
@@ -965,7 +1048,7 @@ function effects(){
     }
   }
   const dead=new Set(order(S).filter(i=>why(S.j[i])));
-  for(const i of dead)if(!wasDead.has(i)&&!first){SND.eliminado();toast(`${name(i)} eliminado: ${why(S.j[i])}`);narrar(fraseMuerte(i))}
+  for(const i of dead)if(!wasDead.has(i)&&!first){SND.eliminado();toast(`${name(i)} eliminado: ${why(S.j[i])}`);narrar(fraseMuerteEstilo(i))}
   wasDead=dead;
   if(S.fase==='fin'){recordStats();syncVotosStats();if(!wasFin&&!first){SND.victoria();sheet={k:'fin'};}}
   if(S.fase==='juego'&&sheet?.k==='fin')sheet=null;
@@ -1433,6 +1516,7 @@ function central(){
     <p class="small" style="text-align:center;margin-top:8px">${o.filter(i=>S.j[i].listo).length}/${o.length} listos</p></div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
+  ${narradorEstiloUI()}
   <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
@@ -1494,6 +1578,7 @@ function sheetHTML(){
     <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">⚔️ Calculadora de combate</button></div>
     <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
+    ${narradorEstiloUI()}
     <div class="row" style="margin-top:8px"><button class="g" data-a="tutorial">🎓 Tutorial</button><button class="g ${tema==='ahorro'?'on':''}" data-a="tema" data-v="${tema==='ahorro'?'dorado':'ahorro'}">${tema==='ahorro'?'👑 Tema dorado':'⚫ Ahorro · fondo negro'}</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
     <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia y a los mulligans</button>
@@ -2103,7 +2188,8 @@ const ACT={
   deldeck:v=>{if(confirm('¿Borrar este mazo?')){decks=normDecks(decks).filter(d=>d.id!==String(v??''));if(selDeck===v){selDeck='';ls.set('mz_selDeck','')}saveDecks();render()}},
   search:()=>openSearch(),
   dosearch:()=>{const q=($('#searchq').value||'').trim();if(q)doSearch(q)},
-  mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render()},
+  mute:()=>{mute=!mute;ls.set('mute',mute?'1':'0');render();
+    if(!mute){desbloquearAudio();SND.vida();vigilarAudio()}},
   respuesta:()=>{
     if(esCentral()){sheet={k:'responde'};render();return}
     respuesta();
@@ -2170,7 +2256,10 @@ const ACT={
         s.j[id]=player(g.n,Math.max(0,...Object.values(s.j).map(x=>x.asiento))+1,!!s.cfg.invitados,{deck:'',c:c<0?7:c,rec:[]});
       }});
     setTimeout(()=>toast('👥 Grupo añadido a la mesa'),80)},
-  narrador:()=>{narrador=!narrador;ls.set('mz_narrador',narrador?'1':'0');render();toast(narrador?'🎙️ Narrador encendido: solo anunciará las muertes':'🔇 Narrador apagado')},
+  narrador:()=>{narrador=!narrador;ls.set('mz_narrador',narrador?'1':'0');render();toast(narrador?'🎙️ Narrador encendido: solo anunciará las muertes':'🔇 Narrador apagado');
+    if(narrador){desbloquearAudio();calentarVoz();hablar(narradorEstilo==='megafonia'?'Narradora activada.':'Narradora activada, solo anunciaré las muertes.');vigilarAudio()}},
+  narradorestilo:v=>{narradorEstilo=v==='megafonia'?'megafonia':'natural';ls.set('mz_narrador_estilo',narradorEstilo);render();toast(narradorEstilo==='megafonia'?'🤖 Estilo Megafonía: «Nombre, eliminado.»':'🎙️ Estilo Natural');
+    desbloquearAudio();calentarVoz();hablar(narradorEstilo==='megafonia'?'Jugador de prueba, eliminado.':'Así sonará la narradora.')},
   votar:v=>{if(spectator||esInvitados()||!S||S.fase!=='fin')return;const[tipo,destino]=String(v).split('|');
     if(!['mvp','villano'].includes(tipo)||!S.j[destino])return;
     const votante=esCentral()?'central':pid;if(!votante)return;
@@ -2293,6 +2382,7 @@ function openAttack(t){
   render();
 }
 document.addEventListener('click',e=>{
+  desbloquearAudio();
   if($('#big').style.display==='flex'&&e.target.closest('#big')){
     if(e.target.closest('.bigclose')){cerrarBig();return}
     if(!spin){cerrarBig();return}
@@ -2300,7 +2390,7 @@ document.addEventListener('click',e=>{
   if(e.target===$('#sheet')){closeSheet();return}
   const el=e.target.closest('[data-a]');
   if(el&&!el.disabled){
-    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','tutorial','tutnext','tutprev','tutskip','tutdismiss','mute','narrador','search','dosearch','sheet'];
+    const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','tutorial','tutnext','tutprev','tutskip','tutdismiss','mute','narrador','narradorestilo','search','dosearch','sheet'];
     if(spectator&&S&&!lectura.includes(el.dataset.a))return;
     if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0'].includes(el.dataset.v))return;
     ACT[el.dataset.a]?.(el.dataset.v);
@@ -2308,8 +2398,9 @@ document.addEventListener('click',e=>{
 });
 let hold=null,drag=false;
 function stopHold(tap){if(!hold)return;clearTimeout(hold.t);clearInterval(hold.i);if(tap&&!hold.long)bump(pid,'vida',hold.d);hold=null}
+document.addEventListener('touchend',()=>{desbloquearAudio()},{passive:true});
 document.addEventListener('pointerdown',e=>{
-  audio();wake();
+  desbloquearAudio();wake();
   const h=e.target.closest('[data-hold]');
   if(h){e.preventDefault();const d=+h.dataset.hold;hold={d,long:false};
     hold.t=setTimeout(()=>{hold.long=true;bump(pid,'vida',d*5);hold.i=setInterval(()=>bump(pid,'vida',d*5),600)},450)}
