@@ -5,7 +5,7 @@
    - Todo lo demás (Firebase, Scryfall, Moxfield, otros orígenes) no se toca.
    Para forzar limpieza total, sube el número de MZ_CACHE. */
 'use strict';
-const MZ_CACHE = 'mz-pwa-v2';
+const MZ_CACHE = 'mz-pwa-v3';
 const SCOPE = self.registration.scope;
 const INDEX = SCOPE + 'index.html';
 const PRECACHE = [
@@ -47,20 +47,25 @@ self.addEventListener('fetch', e => {
     url.pathname.endsWith('/index.html');
 
   if (esPagina) {
-    // Network-first: la versión nueva manda; la caché es solo el salvavidas offline.
+    // Network-first con límite: si la red tarda más de 2 s, se abre la copia guardada.
+    const red = fetch(req).then(r => {
+      if (r && r.ok) {
+        const copiaIndex = r.clone();
+        const copiaScope = r.clone();
+        return caches.open(MZ_CACHE)
+          .then(c => Promise.all([c.put(INDEX, copiaIndex), c.put(SCOPE, copiaScope)]))
+          .catch(() => {}).then(() => r);
+      }
+      return r;
+    });
+    const copia = () => caches.match(INDEX, { ignoreSearch: true })
+      .then(m => m || caches.match(SCOPE, { ignoreSearch: true }));
+    const limite = new Promise(ok => setTimeout(ok, 2000)).then(copia);
     e.respondWith(
-      fetch(req).then(r => {
-        if (r && r.ok) {
-          const copiaIndex = r.clone();
-          const copiaScope = r.clone();
-          caches.open(MZ_CACHE).then(c => { c.put(INDEX, copiaIndex); c.put(SCOPE, copiaScope); }).catch(() => {});
-        }
-        return r;
-      }).catch(() =>
-        caches.match(INDEX, { ignoreSearch: true })
-          .then(m => m || caches.match(SCOPE, { ignoreSearch: true }))
-      )
+      Promise.race([red, limite.then(m => m || red)])
+        .catch(() => copia())
     );
+    e.waitUntil(red.catch(() => {}));
     return;
   }
 
