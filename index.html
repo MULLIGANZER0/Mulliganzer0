@@ -543,6 +543,16 @@ function norm(s){
   if(!pila.length&&s.respuesta&&s.respuesta.por&&s.j[s.respuesta.por])pila=[s.respuesta.por];
   s.respuestas=[...new Set(pila)];
   if(s.respuestas.length)s.respuesta={por:s.respuestas[s.respuestas.length-1]};else delete s.respuesta;
+  /* Reloj huérfano: si el activo apunta a un jugador que ya no está en la
+     mesa o que ya cayó (borrado, o datos corruptos escritos por otro
+     cliente: las reglas de Firebase dejan escribir a quien tenga el
+     código), ningún reloj corría y la partida se quedaba bloqueada con
+     un «está respondiendo» fantasma. Se repone al de arriba de la pila
+     o, si no hay pila, al jugador en turno o al primer jugador vivo. */
+  if(s.fase==='juego'&&(!s.activo||!s.j[s.activo]||why(s.j[s.activo]))){
+    const cand=s.respuestas[s.respuestas.length-1]||(s.turno&&s.j[s.turno.pid]&&!why(s.j[s.turno.pid])?s.turno.pid:null)||order(s).find(i=>!why(s.j[i]));
+    if(cand){s.activo=cand;s.desde=Date.now()}
+  }
   if(s.reaccion&&typeof s.reaccion==='object'&&REACCIONES.includes(s.reaccion.emoji)&&s.j[s.reaccion.por])s.reaccion={id:String(s.reaccion.id||''),por:s.reaccion.por,emoji:s.reaccion.emoji,t:+s.reaccion.t||0};else delete s.reaccion;
   s.votos=s.votos&&typeof s.votos==='object'?s.votos:{};
   for(const k of['mvp','villano'])s.votos[k]=s.votos[k]&&typeof s.votos[k]==='object'?s.votos[k]:{};
@@ -568,7 +578,7 @@ function why(p){
   if(Object.values(p.dmg).some(v=>v>=21))return'21 de comandante';if(p.tiempo)return'Sin tiempo';return'';
 }
 const alive=s=>order(s).filter(i=>!why(s.j[i]));
-const left=(s,i)=>{const p=s.j[i];return p.ms-(s.fase==='juego'&&s.activo===i&&!s.pausa?store.now()-s.desde:0)};
+const left=(s,i)=>{const p=s.j[i];if(!p)return 0;return p.ms-(s.fase==='juego'&&s.activo===i&&!s.pausa?store.now()-s.desde:0)};
 const turnoMs=()=>{if(!S||!S.turnoDesde)return 0;let t=store.now()-S.turnoDesde;if(S.pausa&&S.pausa.t)t-=store.now()-S.pausa.t;return Math.max(0,t)};
 function settle(s){const now=store.now();const p=s.j[s.activo];if(p&&!s.pausa){const g=Math.min(p.ms,now-s.desde);p.ms-=g;p.usado=(p.usado||0)+g}s.desde=now}
 function nextAlive(s,from){const o=order(s),k=o.indexOf(from);for(let n=1;n<=o.length;n++){const i=o[(k+n)%o.length];if(!why(s.j[i]))return i}return from}
@@ -764,6 +774,10 @@ function pause(){store.tx(s=>{
    (es el activo) y los demás quedan pausados; al soltar, el reloj vuelve
    al anterior de la pila y, si no queda nadie, al jugador en turno.
    Responder por encima de otro está permitido: te pones arriba de la pila.
+   Quien esté en la pila sin estar arriba también puede DEJAR de responder:
+   su botón le saca de la pila sin tocar el reloj, que sigue corriendo
+   para el de arriba (antes el botón le subía a la cima: no había forma
+   de salirse, y Pablo lo reportó como «soltar no funciona»).
    Pasar turno limpia la pila. En pausa manual ningún reloj corre. */
 function respuesta(porId){const por=porId||pid;return store.tx(s=>{
   if(s.fase!=='juego'||!s.j[por]||why(s.j[por]))return false;
@@ -774,6 +788,12 @@ function respuesta(porId){const por=porId||pid;return store.tx(s=>{
     if(s.pausa&&s.pausa.resp)reanuda(s); /* pausa antigua de la versión anterior */
     s.activo=respTop(s)||s.turno.pid;s.desde=store.now();
     addLog(s,{tipo:'respuesta',on:false,por,pila:pila.length,a:respTop(s)||s.turno.pid});
+  }else if(pila.includes(por)){
+    /* En la pila pero no arriba: sale de la pila y deja de responder.
+       El activo no cambia: el reloj del de arriba ni se entera
+       (settle ya dejó la contabilidad al día). */
+    s.respuestas=pila.filter(i=>i!==por);syncResp(s);
+    addLog(s,{tipo:'respuesta',on:false,por,pila:s.respuestas.length,a:respTop(s),sale:true});
   }else{
     const encima=pila.length>0;
     s.respuestas=pila.filter(i=>i!==por).concat(por);syncResp(s);
@@ -953,7 +973,7 @@ function describe(e){
     case'sorteo':return`Empieza ${a}`;
     case'mulligan':return`🃏 ${a}: ${e.total} mulligan${e.total===1?'':'s'}`;
     case'pausa':return e.on?`${q} pausa los relojes`:`${q} reanuda`;
-    case'respuesta':return e.on?`✋ ¡${q} responde!${e.encima?' ¡Por encima!':''} (corre su reloj)`:`${q} suelta la respuesta${e.pila?` · sigue respondiendo ${name(e.a)}`:''}`;
+    case'respuesta':return e.on?`✋ ¡${q} responde!${e.encima?' ¡Por encima!':''} (corre su reloj)`:e.sale?`${q} sale de la pila · sigue respondiendo ${name(e.a)}`:`${q} suelta la respuesta${e.pila?` · sigue respondiendo ${name(e.a)}`:''}`;
     case'tiempo':return`${a} se queda sin tiempo`;
     case'dado':return`${q} tira ${e.k}: ${e.r}`;
     case'ruleta':return`Ruleta de ${q}: sale ${a}`;
@@ -1542,10 +1562,10 @@ function game(){
   ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
     const txt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
       :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
-      :yoPila?'✋ Responder por encima de '+esc(name(top))
+      :yoPila?'↩️ Salir de la pila · sigue '+esc(name(top))
       :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
     return `<button class="bigresp ${yoTop?'on':'p'}" data-a="respuesta" ${why(me)?'disabled':''}>${txt}</button>`})()}
-  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.':'Todos vibran, corre tu reloj y los demás quedan pausados. Otro puede responder por encima; al soltar, vuelve al anterior.'}</p>
+  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.':'Todos vibran, corre tu reloj y los demás quedan pausados. Otro puede responder por encima; al soltar, vuelve al anterior. Si estás en la pila, tu botón te saca de ella.'}</p>
   <button style="width:100%;margin-top:10px" data-a="salir">✕ Salir de la partida</button>`;
 }
 const stepper=(t,f,label,v)=>`<div class="st"><span class="g">${label}</span><button data-a="bump" data-v="${esc(t)}|${f}|-1">−</button><b>${v||0}</b><button data-a="bump" data-v="${esc(t)}|${f}|1">+</button></div>`;
@@ -1668,9 +1688,9 @@ function sheetHTML(){
       <figcaption><b>${esc(nombre)}</b>${cs?' <span class="small">'+esc(cs)+'</span>':''}${tp?`<div class="small">${esc(tp)}</div>`:''}${texto?`<div class="oracle">${esc(texto)}</div>`:''}</figcaption></figure>`}).join('')}</div>
     <p class="small">Datos e imágenes de Scryfall. Toca fuera o la ✕ de la esquina para cerrar.</p>`}
   if(k==='responde'){const pila=pilaResp(S),top=respTop(S);
-    return`<h2>✋ ¿Quién responde?</h2><p class="small">${top?'Ahora responde <b>'+esc(name(top))+'</b>. Otro puede responder por encima; quien está arriba puede soltar y el reloj vuelve al anterior de la pila.':'Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.'}</p>
+    return`<h2>✋ ¿Quién responde?</h2><p class="small">${top?'Ahora responde <b>'+esc(name(top))+'</b>. Otro puede responder por encima; quien está arriba puede soltar y el reloj vuelve al anterior de la pila; quien esté en la pila puede salirse de ella sin tocar el reloj.':'Correrá su reloj y los demás quedarán pausados hasta soltar la respuesta.'}</p>
     ${pila.length?`<p class="small">Pila: ${pila.map(i=>esc(name(i))).join(' → ')}</p>`:''}
-    ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">${top===i?'↩️ '+esc(S.j[i].n)+' suelta la respuesta':pila.includes(i)?'✋ ¡'+esc(S.j[i].n)+' responde por encima!':'✋ ¡'+esc(S.j[i].n)+' responde!'}</button>`).join('')}`}
+    ${alive(S).map(i=>`<button style="width:100%;margin-top:8px;border-left:10px solid ${COL[S.j[i].c]||COL[7]}" data-a="respondecomo" data-v="${esc(i)}">${top===i?'↩️ '+esc(S.j[i].n)+' suelta la respuesta':pila.includes(i)?'↩️ '+esc(S.j[i].n)+' sale de la pila':'✋ ¡'+esc(S.j[i].n)+' responde!'}</button>`).join('')}`}
   if(k==='combate'&&S&&!spectator){const rivales=alive(S).filter(i=>i!==pid);
     const total=combate.atacantes.reduce((a,x)=>a+x.f,0);
     const porRival={};for(const x of combate.atacantes)porRival[x.t]=(porRival[x.t]||0)+x.f;
