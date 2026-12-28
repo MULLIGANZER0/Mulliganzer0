@@ -159,23 +159,157 @@ button.dadopick:active{transform:none;box-shadow:none;filter:none}
 .tension{text-align:center;font-size:18px;font-weight:800;color:var(--oro2);margin-top:10px;animation:latepulso 1.2s ease-in-out infinite}
 /* ===== Mesa Exprés: un móvil central, sin nombres. Antes de jugar,
    UNA sola pantalla como la sala de mulligans normal: una tarjeta
-   ancha por jugador con solo lo esencial (su número, su dado d20
-   — gana el más alto — y su contador de mulligans). Sin zonas
-   rotadas ni bloque central: en vertical todo se lee sin desbordes. ===== */
+   por jugador con solo lo esencial (su número, su dado d20
+   — gana el más alto — y su contador de mulligans). Sin bloque
+   central. El modo se juega en HORIZONTAL fijo, con el móvil plano
+   en el centro de la mesa: las tarjetas y baldosas de la fila
+   superior van giradas 180° (clase «gir») para el jugador sentado
+   enfrente (ver el bloque horizontal de más abajo). ===== */
 .expcard{border-left:10px solid var(--c,#4b5563)}
 .expcard.primero{outline:3px solid var(--oro);box-shadow:0 0 0 2px #0008,0 0 30px #e8c46866}
 .exphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .exphead .chip{width:14px;height:14px;border-radius:4px;flex:none}
 .exphead .nm{font-size:21px;font-weight:900}
-.expcols{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+.expcols{display:flex;gap:8px;align-items:stretch;margin-top:6px;flex-wrap:wrap}
 .expcols .dadocell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .expmull{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .expmull .lab{font-weight:700;font-size:16px;text-align:center}
 .expmull .mullcount{margin:0;gap:6px}
 .expmull .mullcount .n{font-size:40px;min-width:46px}
 .expmull .mullcount button{width:46px;height:46px;min-height:46px;font-size:27px}
-.expcard .listobtn{width:100%;margin-top:10px}
+.expcard .listobtn{flex:1 1 100%;width:100%;margin-top:2px}
+/* Cabecera y pie compactos de la previa Exprés: una línea con el
+   estado del sorteo y el botón de dados; el pie lleva el resumen y
+   «¡A jugar!» en la misma fila. En horizontal se comprimen más. */
+.expbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.expbar-t{font-size:19px;font-weight:900}
+.expbar-s{flex:1;min-width:120px;font-weight:700;color:var(--oro2)}
+.expbar-b{flex:none}
+.exphelp{margin:2px 2px 0}
+.expfoot{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.expfoot-s{flex:1 1 170px;font-size:15.5px}
+.expfoot .rematchbtn{flex:1 1 200px;width:auto}
+/* Partida Exprés: barra superior compacta y rejilla de baldosas
+   regular (todas iguales, también la del jugador controlado). */
+.expgtop{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.expgtop>button{flex:none;min-width:48px}
+.expgt-t{flex:1;min-width:0;text-align:center;font-size:15px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expgt-t b{color:#fff;font-size:16.5px}
+.expgfocus{display:flex;align-items:center;gap:5px;flex:none}
+.expg-lab{font-size:12.5px;font-weight:700;color:var(--suave)}
+.expgfocus button{padding:8px 10px;min-height:42px;font-size:14px;font-weight:800}
+.expgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.expgrid .tile{min-width:0}
 html[data-tema=ahorro] .expcard.primero{outline-color:#fff}
+/* ===== Mesa Exprés en HORIZONTAL fijo =====
+   Todo el modo Exprés (configuración, previa y partida) se juega en
+   horizontal: al entrar se intenta bloquear la orientación con la
+   API estándar (ver entrarHorizontalExpres) y, donde no se puede
+   (iPhone Safari no tiene bloqueo por API), este aviso fijo pide
+   girar el móvil mientras esté en vertical, sin bloquear el uso.
+   El aviso solo existe con body.expres y en vertical. */
+#gira{display:none}
+@media (orientation:portrait){
+ body.expres #gira{display:flex;position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:96;align-items:center;justify-content:center;gap:9px;background:#fff8e6;color:#1c1503;border:2px solid var(--oro);border-radius:15px;padding:12px 14px;font-weight:800;font-size:16px;line-height:1.3;text-align:center;box-shadow:0 10px 28px #000a}
+ body.expres #gira .giraphone{display:inline-block;font-size:23px;animation:giraphone 1.7s ease-in-out infinite}
+ body.expres #app{padding-top:calc(76px + env(safe-area-inset-top))}
+}
+@keyframes giraphone{0%,55%,100%{transform:rotate(0deg)}25%,42%{transform:rotate(90deg)}}
+/* En horizontal la Mesa Exprés aprovecha el ancho: la app deja de
+   limitarse a 560px y las tarjetas de la previa van de dos en dos. */
+@media (orientation:landscape){
+ body.expres #app{max-width:1080px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ /* --- Encaje general: menos aire arriba y abajo --- */
+ body.expres #app{padding-top:8px;padding-bottom:10px}
+ body.expres .card{padding:10px 12px}
+ body.expres #top{margin-bottom:6px}
+ body.expres #top .g{font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.expres #top button{min-width:44px;min-height:40px}
+ /* --- PREVIA: cabecera de UNA línea, sin párrafo largo ni historial --- */
+ body.expres .expbar{flex-wrap:nowrap;padding:5px 12px;margin:6px 0}
+ body.expres .expbar-t{font-size:16px;white-space:nowrap}
+ body.expres .expbar-s{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ body.expres .expbar-b{min-height:34px;padding:5px 12px;font-size:14px;white-space:nowrap}
+ body.expres .exphelp,body.expres .dadores{display:none}
+ /* --- PREVIA: rejilla de tarjetas según nº de jugadores --- */
+ body.expres .expprev{display:grid;gap:8px;grid-auto-rows:1fr}
+ body.expres .expprev.c2{grid-template-columns:minmax(0,1fr)}
+ body.expres .expprev.c3,body.expres .expprev.c4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body.expres .expprev.c5,body.expres .expprev.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.expres .expprev .card{margin:0}
+ body.expres .expcard{padding:6px 10px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+ body.expres .exphead{gap:6px;flex-wrap:nowrap}
+ body.expres .exphead .chip{width:11px;height:11px}
+ body.expres .exphead .nm{font-size:15.5px;white-space:nowrap}
+ body.expres .exphead .badge{font-size:11px;padding:1px 6px;white-space:nowrap}
+ body.expres .expcols{flex-wrap:nowrap;gap:6px;margin-top:3px;align-items:center}
+ body.expres .expcard .dado3d,body.expres .expcard .dadoin{width:52px;height:52px}
+ body.expres .expcard .dadoface{font-size:24px}
+ body.expres .expcard .dadoestado{font-size:10.5px;line-height:1.1;min-height:12px;margin-top:1px}
+ body.expres .expmull .lab{font-size:12.5px}
+ body.expres .expmull .mullcount{gap:4px}
+ body.expres .expmull .mullcount .n{font-size:27px;min-width:30px}
+ body.expres .expmull .mullcount button{width:35px;height:35px;min-height:35px;font-size:20px}
+ body.expres .expcard .listobtn{flex:0 0 84px;width:84px;min-height:50px;font-size:13.5px;line-height:1.2;padding:6px 4px;margin:0}
+ body.expres .expprev.c5 .expcard .listobtn,body.expres .expprev.c6 .expcard .listobtn{flex-basis:64px;width:64px;font-size:12px}
+ body.expres .expprev.c5 .expcard .dado3d,body.expres .expprev.c5 .expcard .dadoin,body.expres .expprev.c6 .expcard .dado3d,body.expres .expprev.c6 .expcard .dadoin{width:50px;height:50px}
+ body.expres .expprev.c5 .expcard .dadoface,body.expres .expprev.c6 .expcard .dadoface{font-size:22px}
+ body.expres .expprev.c5 .expcard .dadoestado,body.expres .expprev.c6 .expcard .dadoestado{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px}
+ body.expres .expprev.c5 .expmull .mullcount button,body.expres .expprev.c6 .expmull .mullcount button{width:34px;height:34px;min-height:34px;font-size:20px}
+ body.expres .expprev.c5 .expmull .mullcount .n,body.expres .expprev.c6 .expmull .mullcount .n{font-size:27px;min-width:30px}
+ /* --- PREVIA: pie en una fila --- */
+ body.expres .expfoot{flex-wrap:nowrap;padding:5px 12px;margin:8px 0 0}
+ body.expres .expfoot-s{flex:1 1 auto;font-size:13.5px;line-height:1.25;min-width:0}
+ body.expres .expfoot .rematchbtn{flex:0 1 300px;height:44px;min-height:44px;font-size:17px;padding:7px 14px}
+ body.expres .expfoot button{height:40px;min-height:40px;white-space:nowrap}
+ /* --- PARTIDA: barra superior en una línea --- */
+ body.expres .expgtop{margin-bottom:7px;gap:6px}
+ body.expres .expgtop>button{min-width:42px;min-height:40px;padding:6px 8px}
+ body.expres .expgt-t{font-size:13.5px}
+ body.expres .expgt-t b{font-size:14.5px}
+ body.expres .expg-lab{display:none}
+ body.expres .expgfocus button{min-height:38px;padding:5px 9px;font-size:13px}
+ /* --- PARTIDA: rejilla regular que llena la primera pantalla --- */
+ body.expres .expgrid{gap:8px;grid-auto-rows:1fr;height:calc(100dvh - 66px);min-height:0}
+ body.expres .expgrid.c2{grid-template-columns:minmax(0,1fr)}
+ body.expres .expgrid.c3,body.expres .expgrid.c4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body.expres .expgrid.c5,body.expres .expgrid.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.expres .expgrid.expfin{height:auto;grid-auto-rows:auto}
+ body.expres .expgrid .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;overflow:hidden;min-height:0}
+ body.expres .expgrid .tile>*{flex:none}
+ body.expres .expgrid .tile .nm{font-size:14.5px;max-width:100%}
+ body.expres .expgrid .tile .life{font-size:42px}
+ body.expres .expgrid .tile.me .life{font-size:46px}
+ body.expres .expgrid .tile .pm{gap:6px}
+ body.expres .expgrid .tile .pm button{width:52px;height:52px;min-height:52px;font-size:27px;border-radius:15px}
+ body.expres .expgrid .tile .clk{font-size:12.5px;padding:1px 7px;line-height:1.1}
+ body.expres .expgrid .tile .tags{min-height:0;margin-top:3px}
+ body.expres .expgrid .tile .tags span{font-size:11px;padding:0 5px}
+ body.expres .expgrid .tile #drag{margin-top:5px;padding:8px;min-height:0;font-size:13px;line-height:1.15}
+ body.expres .center{margin:7px auto;padding:7px;font-size:13.5px}
+ /* --- Fila superior GIRADA 180°: el móvil está plano en el centro
+    de la mesa y esos jugadores están sentados enfrente, así que su
+    tarjeta (previa) y su baldosa (partida) se leen desde su lado.
+    La rotación es solo visual: los toques y el arrastre (que usa
+    elementFromPoint) funcionan igual dentro de una pieza girada.
+    La barra superior común NO se gira: es información compartida. */
+ body.expres .expcard.gir,body.expres .expgrid .tile.gir{transform:rotate(180deg)}
+ body.expres .expgrid .tile.gir.over{transform:rotate(180deg) scale(1.04)}
+}
+/* Horizontal en pantallas estrechas (740×360): la previa de 3
+   columnas necesita todo más pequeño para no desbordar. */
+@media (orientation:landscape) and (max-height:560px) and (max-width:780px){
+ body.expres .expprev.c5 .expcard .dado3d,body.expres .expprev.c5 .expcard .dadoin,body.expres .expprev.c6 .expcard .dado3d,body.expres .expprev.c6 .expcard .dadoin{width:50px;height:50px}
+ body.expres .expprev.c5 .expcard .dadoface,body.expres .expprev.c6 .expcard .dadoface{font-size:22px}
+ body.expres .expprev.c5 .expmull .mullcount button,body.expres .expprev.c6 .expmull .mullcount button{width:33px;height:33px;min-height:33px;font-size:19px}
+ body.expres .expprev.c5 .expmull .mullcount .n,body.expres .expprev.c6 .expmull .mullcount .n{font-size:25px;min-width:26px}
+ body.expres .expprev.c5 .expcard .listobtn,body.expres .expprev.c6 .expcard .listobtn{flex-basis:56px;width:56px;font-size:11.5px;min-height:44px}
+ body.expres .expprev.c5 .exphead .nm,body.expres .expprev.c6 .exphead .nm{font-size:13.5px}
+ body.expres .expprev.c5 .expmull .lab,body.expres .expprev.c6 .expmull .lab{font-size:11px}
+}
+html[data-tema=ahorro] #gira{background:#161616;color:#fff;border-color:#bbb}
 #confeti{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
 #confeti i{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px;opacity:.95;animation:confall linear forwards}
 @keyframes confall{to{transform:translateY(110vh) rotate(680deg)}}
@@ -341,7 +475,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--oro);box-shadow:inset
 </style>
 </head>
 <body>
-<div id="cmdart" aria-hidden="true"></div><div id="app"></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
+<div id="cmdart" aria-hidden="true"></div><div id="app"></div><div id="gira" role="alert"><span class="giraphone">📱</span><span>Gira el móvil: la Mesa Exprés se juega en horizontal</span></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -1448,11 +1582,11 @@ function tags(p,i){
   const mx=Math.max(0,...Object.values(p.dmg));if(mx)t.push('🛡️'+mx+'/21');
   return t.map(x=>`<span>${x}</span>`).join('');
 }
-function tile(i,mine,readonly){
+function tile(i,mine,readonly,gir){
   const p=S.j[i],w=why(p);
   const mz=!esInvitados()&&p.mazo&&p.mazo.cmd?p.mazo:null;
   const arte=mz&&mz.img?mz.img:'',arte2=mz&&mz.cmd2&&mz.img2?mz.img2:'';
-  const cls=`tile ${mine?'me':''} ${S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''} ${arte?'conarte':''}`;
+  const cls=`tile ${mine?'me':''} ${S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''} ${arte?'conarte':''} ${gir?'gir':''}`;
   const fondo=arte?(arte2
     ?`background-image:linear-gradient(180deg,#0a0818b8,#0a081866 45%,#0a0818cc),url('${esc(arte)}'),url('${esc(arte2)}');background-size:100% 100%,50% 100%,50% 100%;background-position:center,left center,right center;`
     :`background-image:linear-gradient(180deg,#0a0818b8,#0a081855 45%,#0a0818cc),url('${esc(arte)}');background-size:100% 100%,cover;background-position:center,center 22%;`):'';
@@ -1558,12 +1692,46 @@ function mulligans(){
    ancha por jugador con solo lo esencial — su número, su dado d20
    (SOLO gana el más alto; si hay empate, re-tiran solo los empatados)
    y su contador de mulligans — y «¡A jugar!» al final. Sin selector
-   de modo, sin bloque central y sin zonas rotadas: en un móvil
-   vertical todo se lee sin desbordes. La partida usa la vista de
-   mesa central normal (baldosas legibles), manteniendo las
-   posiciones sin nombres. */
+   de modo, sin bloque central y sin zonas rotadas. Todo el modo se
+   juega en HORIZONTAL fijo (bloqueo de orientación donde el
+   navegador lo permite; aviso para girar el móvil donde no). La
+   partida usa la vista de mesa central normal (baldosas legibles
+   repartidas a lo ancho), manteniendo las posiciones sin nombres. */
 let exprSetup=false,exprN=4,exprMin=0;
+/* ---------- Mesa Exprés en horizontal fijo ----------
+   Al entrar en el modo Exprés (configuración, previa o partida) se
+   intenta fijar la pantalla en horizontal con la API estándar
+   (screen.orientation.lock('landscape')). En Chrome/Android ese
+   bloqueo exige pantalla completa, así que primero se pide
+   fullscreen y al salir del modo se desbloquea la orientación y se
+   sale del fullscreen si se entró por esto. Donde la API no existe
+   (iPhone Safari), el aviso #gira (CSS: body.expres + vertical)
+   pide girar el móvil sin bloquear el uso, y el diseño se adapta
+   en cuanto lo gira. Tras 3 intentos fallidos no se insiste hasta
+   volver a entrar en el modo. */
+let exprFs=false,exprLockOk=false,exprLockFallas=0;
+const enExpres=()=>exprSetup||esExpres();
+async function entrarHorizontalExpres(){
+  document.body.classList.add('expres');
+  if(exprLockOk||exprLockFallas>=3)return;
+  try{
+    const so=screen.orientation;
+    if(!so||!so.lock)throw new Error('sin API de orientación');
+    if(document.documentElement.requestFullscreen&&!document.fullscreenElement){
+      try{await document.documentElement.requestFullscreen();if(document.fullscreenElement)exprFs=true}catch(e){}
+    }
+    await so.lock('landscape');
+    exprLockOk=true;
+  }catch(e){exprLockFallas++}
+}
+function salirHorizontalExpres(){
+  document.body.classList.remove('expres');
+  if(exprLockOk){try{screen.orientation.unlock()}catch(e){}exprLockOk=false}
+  exprLockFallas=0;
+  if(exprFs){exprFs=false;if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}
+}
 async function createExpress(){
+  entrarHorizontalExpres();
   if(localGuardada()&&!confirm('Ya hay una partida guardada en este móvil. ¿Empezar la mesa Exprés y borrar la anterior?'))return;
   localMode=true;modoCentral=true;spectator=false;store=localStore();code=LOCAL_CODE;
   const j={},ids=[];
@@ -1576,7 +1744,7 @@ async function createExpress(){
 function exprSetupHTML(){
   return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><p class="s">⚡ Mesa Exprés</p></div>
   <div class="card"><h2>⚡ Mesa Exprés · un móvil en el centro</h2>
-  <p class="small">Sin nombres, sin cuentas, sin códigos y sin conexión: este móvil ES la mesa. Cada jugador tiene su tarjeta con su dado y sus mulligans, y a jugar.</p>
+  <p class="small">Sin nombres, sin cuentas, sin códigos y sin conexión: este móvil ES la mesa. Cada jugador tiene su tarjeta con su dado y sus mulligans, y a jugar. 📱 Se juega en horizontal.</p>
   <label>¿Cuántos jugadores?</label>
   <div class="seg" style="grid-template-columns:repeat(5,1fr)">${[2,3,4,5,6].map(n=>`<button data-a="exprn" data-v="${n}" class="${exprN===n?'on':''}">${n}</button>`).join('')}</div>
   <label>⏱️ Reloj por jugador</label>
@@ -1608,18 +1776,28 @@ function dadoCellHTML(i){
   const dado=`<span class="dado3d"><span class="dadoin ${rodando?'rodando':''}" data-dadoin="${esc(i)}" style="--c:${COL[S.j[i].c]||COL[7]}"><span class="dadoface" data-dadoface="${esc(i)}">${cara}</span></span></span>`;
   return`<div class="${cls}">${mio?`<button type="button" class="dadopick" data-a="tirardado" data-v="${esc(i)}" aria-label="Tirar el dado de ${esc(S.j[i].n)}">${dado}</button>`:`<div class="dadopick" aria-hidden="true">${dado}</div>`}<div class="dadoestado">${estado}</div></div>`;
 }
+/* Columnas de las rejillas Exprés según el nº de jugadores y quién
+   va en la fila superior: el móvil queda plano en el centro de una
+   mesa real, con jugadores a AMBOS lados, así que las tarjetas y
+   baldosas de la fila superior se giran 180° (clase «gir») para que
+   las lea el jugador sentado enfrente. 2 jugadores: uno arriba
+   (girado) y uno abajo; 3: dos arriba y uno abajo; 4: 2+2; 5 y 6:
+   tres arriba y el resto abajo. */
+const expColsN=n=>n===2?1:n<=4?2:3;
+const expGir=(k,n)=>k<expColsN(n);
 /* La tarjeta de UN jugador en la previa Exprés: solo su número, su
    dado y su contador de mulligans, todo grande y legible. */
 function expCard(i,k){
   const p=S.j[i];
-  return`<div class="card expcard ${S.primero===i?'primero':''}" style="--c:${COL[p.c]||COL[7]}">
+  return`<div class="card expcard ${S.primero===i?'primero':''} ${expGir(k,order(S).length)?'gir':''}" style="--c:${COL[p.c]||COL[7]}">
   <div class="exphead"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span><span class="nm">Jugador ${k+1}</span>
   ${S.primero===i?'<span class="badge">👑 Empieza</span>':''}<span class="badge">${p.listo?'✅ Listo':'⏳ Esperando'}</span></div>
   <div class="expcols">${dadoCellHTML(i)}
   <div class="expmull"><span class="lab">🃏 Mulligans</span>
   <div class="mullcount"><button data-a="mull" data-v="${esc(i)}|-1" ${p.mull?'':'disabled'} aria-label="Quitar un mulligan a Jugador ${k+1}">−</button><span class="n">${p.mull||0}</span><button data-a="mull" data-v="${esc(i)}|1" aria-label="Añadir un mulligan a Jugador ${k+1}">+</button></div>
-  </div></div>
-  <button class="listobtn ${p.listo?'on':'p'}" data-a="listo" data-v="${esc(i)}">${p.listo?'✅ Listo · tocar para deshacer':'✋ Estoy listo'}</button>
+  </div>
+  <button class="listobtn ${p.listo?'on':'p'}" data-a="listo" data-v="${esc(i)}">${p.listo?'✅ Listo':'✋ Estoy listo'}</button>
+  </div>
   </div>`;
 }
 /* La previa Exprés completa, en una sola pantalla con scroll: tarjeta
@@ -1630,19 +1808,16 @@ function expressPre(){
   const puedeJugar=todos&&S.primero&&S.j[S.primero];
   const faltan=o.filter(i=>!S.j[i].listo);
   return`<div id="top"><div class="g">⚡ <b>Mesa Exprés</b> · 🎲 Dados y 🃏 mulligans · 📴 en este móvil</div></div>
-  <div class="card"><h2 style="margin-top:0">🎲 ¿Quién empieza? · 🃏 Mulligans</h2>
-  <p class="small">Cada jugador toca SU dado en su tarjeta: d20, gana el más alto, y si hay empate re-tiran solo los empatados. Cada uno marca también sus mulligans y le da a «Estoy listo».</p>
-  ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza Jugador ${o.indexOf(S.primero)+1}</div>`:'<p class="s">Aún no se sabe quién empieza</p>'}
-  ${S.sorteo?'':'<button class="p" style="width:100%" data-a="iniciarsorteo">🎲 Preparar los dados</button>'}
-  ${S.sorteo&&S.sorteo.estado==='tirando'?'<button style="width:100%;margin-top:8px" data-a="iniciarsorteo">↩️ Reiniciar el sorteo</button>':''}
+  <div class="card expbar"><span class="expbar-t">🎲 ¿Quién empieza? · 🃏 Mulligans</span>
+  <span class="expbar-s">${S.primero&&S.j[S.primero]?'👑 Empieza Jugador '+(o.indexOf(S.primero)+1):'Aún no se sabe quién empieza'}</span>
+  ${!S.sorteo?'<button class="p expbar-b" data-a="iniciarsorteo">🎲 Preparar los dados</button>':S.sorteo.estado==='tirando'?'<button class="expbar-b" data-a="iniciarsorteo">↩️ Reiniciar sorteo</button>':''}</div>
+  <p class="exphelp small">Cada jugador toca SU dado en su tarjeta: d20, gana el más alto, y si hay empate re-tiran solo los empatados. Cada uno marca también sus mulligans y le da a «Estoy listo».</p>
   ${S.sorteo?dadoResultadosHTML():''}
-  </div>
-  ${o.map((i,k)=>expCard(i,k)).join('')}
-  <div class="card"><h2 style="margin-top:0">${listos}/${o.length} listos${S.primero&&S.j[S.primero]?' · 👑 empieza Jugador '+(o.indexOf(S.primero)+1):' · falta saber quién empieza'}</h2>
-  ${faltan.length?`<p class="small">Esperando a: ${faltan.map(i=>'Jugador '+(o.indexOf(i)+1)).join(' · ')}</p>`:''}
+  <div class="expprev c${o.length}">${o.map((i,k)=>expCard(i,k)).join('')}</div>
+  <div class="card expfoot"><span class="expfoot-s"><b>${listos}/${o.length} listos</b>${faltan.length?' · esperando a '+faltan.map(i=>'Jugador '+(o.indexOf(i)+1)).join(', '):''}${S.primero&&S.j[S.primero]?'':' · falta saber quién empieza'}</span>
   <button class="rematchbtn p" data-a="jugar" ${puedeJugar?'':'disabled'}>⚔️ ¡A jugar!</button>
-  ${!puedeJugar?'<button style="width:100%;margin-top:8px" data-a="forzarjugar">⏩ Forzar y jugar</button>':''}
-  <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir</button></div>`;
+  ${!puedeJugar?'<button data-a="forzarjugar">⏩ Forzar</button>':''}
+  <button data-a="leave">✕ Salir</button></div>`;
 }
 /* Fin de partida Exprés: tarjeta simple con el ganador y las
    baldosas finales en solo lectura, sin zonas. */
@@ -1652,7 +1827,7 @@ function expressFin(){
   <div class="card" style="text-align:center"><div class="primeroBig">🏆 ${w?'Gana Jugador '+(o.indexOf(w)+1):'Empate'}</div>
   <button class="p" style="width:100%" data-a="rematch">🔄 Revancha · a los dados y mulligans</button>
   <button style="width:100%;margin-top:8px" data-a="salir">✕ Salir de la mesa</button></div>
-  <div id="grid" style="margin-top:12px">${o.map(i=>tile(i,false,true)).join('')}</div>`;
+  <div class="expgrid expfin c${o.length}" style="margin-top:12px">${o.map(i=>tile(i,false,true)).join('')}</div>`;
 }
 
 function central(){
@@ -1672,8 +1847,44 @@ function central(){
   <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
+/* Partida de Mesa Exprés: la misma lógica que game() pero con una
+   barra superior compacta en UNA línea y TODAS las baldosas (también
+   la del jugador controlado) en una sola rejilla regular y simétrica
+   que llena la primera pantalla en horizontal. Los controles de
+   siempre quedan debajo de la rejilla. */
+function expressGame(){
+  const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
+  const mine=S.turno.pid===pid,o=order(S);
+  return`<div class="expgtop"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button>
+  <span class="expgt-t">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b>${S.dia?(S.dia==='dia'?' · ☀️':' · 🌙'):''}${S.pausa?' · ⏸️ Pausa':''}</span>
+  <span class="expgfocus"><span class="expg-lab">🖥️ Controlas a</span>${o.map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:7px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''} title="${esc(S.j[i].n)}">J${o.indexOf(i)+1}</button>`).join('')}</span>
+  <button data-a="pause" class="${S.pausa?'on':''}" aria-label="${S.pausa?'Reanudar':'Pausar'}">${S.pausa?'▶️':'⏸️'}</button></div>
+  <div class="expgrid c${o.length}">${o.map((i,k)=>tile(i,i===pid,false,expGir(k,o.length))).join('')}</div>
+  <div class="center" data-drop="*">🌀 Centro: daño a todos</div>
+  <div class="warn slowbar" style="text-align:center;display:none"></div>
+  ${respTop(S)?`<div class="warn" style="text-align:center;font-size:18px">✋ ¡${esc(name(respTop(S)))} está respondiendo! · corre su reloj, los demás pausados${pilaResp(S).length>1?`<br><span class="small" style="color:#fff">Pila: ${pilaResp(S).map(i=>esc(name(i))).join(' → ')}</span>`:''}</div>`:''}
+  <div class="stormbar"><span>🌩️ Tormenta</span><button data-a="bump" data-v="${esc(pid)}|storm|-1">−</button><span class="big">${me.storm||0}</span><button data-a="bump" data-v="${esc(pid)}|storm|1">+</button>
+  ${Object.entries(MANA).map(([m,v])=>`<button class="mchip" data-a="bump" data-v="${esc(pid)}|mana/${m}|1">${v[0]}${me.mana[m]?' '+me.mana[m]:''}</button>`).join('')}</div>
+  <p class="small">Tormenta y maná flotante se limpian solos al pasar turno.</p>
+  <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}
+  <button data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button data-a="roulette">🎯 Ruleta</button><button data-a="undomine">↶ Deshacer</button></div>
+  <div class="row" style="margin-top:10px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${me.extras?' ('+me.extras+' en cola)':''}</button>${me.extras?`<button data-a="extra" data-v="${esc(pid)}|-1">Quitar uno</button>`:''}</div>
+  <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button></div>
+  <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
+  ${o.some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${o.filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
+  <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · contadores a cero y a los mulligans</button>
+  ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
+    const txt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
+      :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
+      :yoPila?'↩️ Salir de la pila · sigue '+esc(name(top))
+      :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
+    return `<button class="bigresp ${yoTop?'on':'p'}" data-a="respuesta" ${why(me)?'disabled':''}>${txt}</button>`})()}
+  <p class="small" style="text-align:center">Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.</p>
+  <button style="width:100%;margin-top:10px" data-a="salir">✕ Salir de la partida</button>`;
+}
 function game(){
   if(spectator)return central();
+  if(esExpres())return expressGame();
   const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
   const mine=S.turno.pid===pid;
   return`${esCentral()?`<div class="focusbar"><span class="badge">🖥️ Controlas a</span>${order(S).map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''}>${esc(S.j[i].n)}</button>`).join('')}</div>`:''}
@@ -1926,6 +2137,7 @@ function render(){
   const app=$('#app'),sh=$('#sheet'),typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   const puerta=puertaHTML();
+  document.body.classList.toggle('expres',enExpres());
   if(exprSetup&&!S){app.innerHTML=exprSetupHTML();sh.style.display='none';sh.innerHTML='';lastSheetK='';renderTutorial();return}
   app.innerHTML=puerta!==null?puerta:!S?home():esExpres()?(S.fase==='juego'?game():S.fase==='fin'?expressFin():expressPre()):S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
   const pantalla=!S?'home':S.fase;
@@ -2044,6 +2256,7 @@ function share(){const l=link();navigator.share?navigator.share({title:'Mulligan
    una partida en curso (en sala o en mulligans se sale sin preguntar). */
 function salirMesa(){
   if(S&&(S.fase==='juego'||S.fase==='fin')&&!confirm('¿Salir de la partida? Saldrás a la pantalla inicial; la mesa seguirá ahí para los demás.'))return;
+  salirHorizontalExpres();
   sheet=null;clearSession();location.href=location.pathname;
 }
 /* Cerrar el overlay grande (dados sueltos, ruleta): también mientras
@@ -2263,7 +2476,7 @@ const ACT={
   cancelarpeticion:()=>{const id=spectator?(espId||who().get('esp_'+code)):pid;
     if(id&&store)store.tx(s=>{if(s.pendientes)delete s.pendientes[id]});
     clearSession();setTimeout(()=>{location.href=location.pathname},450)},
-  leave:()=>{clearSession();location.href=location.pathname},
+  leave:()=>{salirHorizontalExpres();clearSession();location.href=location.pathname},
   salir:()=>salirMesa(),
   open:v=>{sheet={k:'player',t:v};render()},
   cmdcard:v=>{sheet={k:'cmdcard',t:v};render();const mz=S&&S.j[v]&&S.j[v].mazo;if(!mz)return;
@@ -2385,8 +2598,8 @@ const ACT={
     combate.atacantes=[];sheet=null;render();
     toast('⚔️ Combate aplicado: '+detalle)},
   createlocal:()=>createLocal(),
-  express:()=>{exprSetup=true;render()},
-  exprback:()=>{exprSetup=false;render()},
+  express:()=>{exprSetup=true;entrarHorizontalExpres();render()},
+  exprback:()=>{exprSetup=false;salirHorizontalExpres();render()},
   exprn:v=>{exprN=Math.min(6,Math.max(2,+v||4));render()},
   exprmin:v=>{exprMin=[0,10,25,40].includes(+v)?+v:0;render()},
   exprgo:()=>createExpress(),
@@ -2542,6 +2755,7 @@ function openAttack(t){
 }
 document.addEventListener('click',e=>{
   desbloquearAudio();
+  if(enExpres())entrarHorizontalExpres();
   if($('#big').style.display==='flex'&&e.target.closest('#big')){
     if(e.target.closest('.bigclose')){cerrarBig();return}
     if(!spin){cerrarBig();return}
