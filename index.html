@@ -125,6 +125,76 @@ code{word-break:break-all;color:var(--oro2)}
 .dadoanim .dj.gana{outline:4px solid var(--oro);box-shadow:0 0 34px #e8c46888}
 .quick{display:flex;gap:7px;flex-wrap:wrap}.quick button{flex:1 1 18%;font-size:19px;padding:11px 4px}
 
+/* ===== Rediseño: gradient mesh + glassmorphism + neumorphism + bento ===== */
+body{background:var(--fondo)}
+body::before,body::after{content:"";position:fixed;inset:-22%;z-index:0;pointer-events:none;will-change:transform}
+body::before{background:
+ radial-gradient(42% 34% at 18% 22%,#ff7a18cc 0%,transparent 70%),
+ radial-gradient(46% 38% at 84% 30%,#ff2ea6b8 0%,transparent 70%),
+ radial-gradient(52% 44% at 55% 88%,#7c3aedcc 0%,transparent 72%),
+ radial-gradient(30% 26% at 88% 86%,#ff7a1899 0%,transparent 70%);
+ filter:blur(46px) saturate(1.25);opacity:.62;transform:translate3d(var(--plx1x,0px),var(--plx1y,0px),0) scale(1.06)}
+body::after{background:
+ radial-gradient(34% 28% at 78% 12%,#ff2ea680 0%,transparent 70%),
+ radial-gradient(36% 30% at 12% 78%,#7c3aed99 0%,transparent 70%),
+ radial-gradient(26% 22% at 45% 45%,#ff7a1866 0%,transparent 70%);
+ filter:blur(64px) saturate(1.2);opacity:.5;transform:translate3d(var(--plx2x,0px),var(--plx2y,0px),0) scale(1.08)}
+html[data-tema=violeta] body::before{background:radial-gradient(42% 34% at 18% 22%,#a855f7cc 0%,transparent 70%),radial-gradient(46% 38% at 84% 30%,#ff2ea6a8 0%,transparent 70%),radial-gradient(52% 44% at 55% 88%,#6d28d9cc 0%,transparent 72%),radial-gradient(30% 26% at 88% 86%,#c026d399 0%,transparent 70%)}
+html[data-tema=esmeralda] body::before{background:radial-gradient(42% 34% at 18% 22%,#f59e0b99 0%,transparent 70%),radial-gradient(46% 38% at 84% 30%,#10b981b8 0%,transparent 70%),radial-gradient(52% 44% at 55% 88%,#065f46cc 0%,transparent 72%),radial-gradient(30% 26% at 88% 86%,#ff2ea666 0%,transparent 70%)}
+html[data-tema=carmesi] body::before{background:radial-gradient(42% 34% at 18% 22%,#ff7a18b8 0%,transparent 70%),radial-gradient(46% 38% at 84% 30%,#ef4444cc 0%,transparent 70%),radial-gradient(52% 44% at 55% 88%,#7c2d12cc 0%,transparent 72%),radial-gradient(30% 26% at 88% 86%,#ff2ea680 0%,transparent 70%)}
+html[data-tema=azul] body::before{background:radial-gradient(42% 34% at 18% 22%,#7c3aedaa 0%,transparent 70%),radial-gradient(46% 38% at 84% 30%,#2563ebcc 0%,transparent 70%),radial-gradient(52% 44% at 55% 88%,#0ea5e9aa 0%,transparent 72%),radial-gradient(30% 26% at 88% 86%,#ff2ea659 0%,transparent 70%)}
+#app{position:relative;z-index:1}
+.hero{position:relative;text-align:center;padding:30px 6px 4px;overflow:visible}
+.hero .orb{position:absolute;border-radius:50%;pointer-events:none;will-change:transform;filter:blur(2px)}
+.hero .orb1{width:120px;height:120px;left:-24px;top:2px;background:radial-gradient(circle at 32% 30%,#ffb066,#ff7a18 55%,transparent 72%);opacity:.75;transform:translate3d(var(--plx2x,0px),var(--plx2y,0px),0)}
+.hero .orb2{width:88px;height:88px;right:-14px;top:44px;background:radial-gradient(circle at 32% 30%,#ff8ae2,#ff2ea6 55%,transparent 72%);opacity:.7;transform:translate3d(var(--plx1x,0px),var(--plx1y,0px),0)}
+.hero .orb3{width:56px;height:56px;right:16%;bottom:-8px;background:radial-gradient(circle at 32% 30%,#c4b5fd,#7c3aed 55%,transparent 72%);opacity:.7;transform:translate3d(var(--plx2x,0px),var(--plx1y,0px),0)}
+.hero h1{position:relative;margin-top:6px}
+.hero .s{position:relative}
+.card{background:linear-gradient(165deg,#ffffff17,#ffffff08 55%,#00000024),linear-gradient(165deg,var(--panel2),var(--panel) 70%);background-color:#ffffff0d;-webkit-backdrop-filter:blur(15px) saturate(1.35);backdrop-filter:blur(15px) saturate(1.35);border:1px solid #ffffff2e;border-radius:24px;box-shadow:0 14px 34px #00000059,inset 0 1px 0 #ffffff2b,inset 0 -1px 0 #00000030}
+.tile{-webkit-backdrop-filter:blur(10px) saturate(1.25);backdrop-filter:blur(10px) saturate(1.25);border:1px solid #ffffff38;box-shadow:0 10px 26px #00000066,inset 0 1px 0 #ffffff2e}
+.deck,.pod{background:#ffffff0f;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #ffffff2b;border-radius:18px}
+#sheet>div{-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid #ffffff40}
+#tutorial .tutcard{-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+button{box-shadow:5px 5px 13px #0000004d,-3px -3px 9px #ffffff12,inset 0 1px 0 #ffffff24;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+button:active{filter:brightness(1.3);transform:scale(.98);box-shadow:inset 4px 4px 10px #00000059,inset -2px -2px 7px #ffffff14}
+button.p{box-shadow:6px 6px 16px #00000055,-3px -3px 10px #ffffff1f,inset 0 1px 0 #fffbefb3}
+.pm button{box-shadow:5px 5px 13px #00000066,-3px -3px 9px #ffffff14,inset 0 1px 0 #ffffff24}
+input,select,textarea{box-shadow:inset 3px 3px 8px #0000004d,inset -2px -2px 6px #ffffff0d}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:2px}
+.bento>.card{margin:0}
+.bento>.bw{grid-column:1/-1}
+.bento>.warn{grid-column:1/-1;margin:0}
+@media(min-width:480px){.bento>.bhero{grid-row:span 2}}
+@media(max-width:380px){.bento{gap:10px}}
+html[data-tema=ahorro] body::before,html[data-tema=ahorro] body::after{display:none!important}
+html[data-tema=ahorro] .hero .orb{display:none!important}
+html[data-tema=ahorro] .card,html[data-tema=ahorro] .tile,html[data-tema=ahorro] .deck,html[data-tema=ahorro] .pod,html[data-tema=ahorro] #sheet>div,html[data-tema=ahorro] #tutorial .tutcard{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){body::before,body::after,.hero .orb{transform:none!important}}
+/* ===== Ajuste de alineación: proporcionado y limpio en móvil (mismo diseño) ===== */
+#app{padding-left:14px;padding-right:14px}
+.hero{padding:20px 2px 2px;overflow:hidden}
+.hero h1{font-size:31px;line-height:1.15;margin:2px 0 8px;z-index:1}
+.hero .orb{z-index:0;filter:blur(6px)}
+.hero .orb1{width:84px;height:84px;left:-30px;top:-16px;opacity:.5}
+.hero .orb2{width:64px;height:64px;right:-22px;top:30px;opacity:.45}
+.hero .orb3{width:44px;height:44px;right:12%;bottom:-16px;opacity:.45}
+.hero .s{font-size:14.5px;margin-bottom:10px}
+.bento{grid-template-columns:1fr;gap:12px}
+.bento>.card{grid-column:1/-1;min-width:0}
+.card>h2:first-child,.card>label:first-child{margin-top:0}
+.temas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.temas button{flex:none;width:100%;min-width:0}
+.cols{gap:8px}
+.cols button{width:44px;height:44px;min-height:44px}
+@media(min-width:540px){
+ .bento{grid-template-columns:1fr 1fr}
+ .bento>.card{grid-column:auto}
+ .bento>.bw,.bento>.warn{grid-column:1/-1}
+ .bento>.bhero{grid-row:span 2}
+ .hero h1{font-size:34px}
+}
+
 html[data-tema=ahorro]{--oro:#d6d6d6;--oro2:#f2f2f2;--vio:#9a9a9a;--fondo:#000;--panel:#050505;--panel2:#0a0a0a;--texto:#f5f5f5;--suave:#c9c9c9;--borde:#3a3a3a;--bg1:#000;--bg2:#000;--btn1:#141414;--btn2:#0d0d0d;--campo:#0a0a0a;--hoja1:#050505;--hoja2:#000;--primtxt:#000}
 html[data-tema=ahorro] body{background:#000}
 html[data-tema=ahorro] *,html[data-tema=ahorro] *::before,html[data-tema=ahorro] *::after{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}
@@ -954,15 +1024,16 @@ function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-la
 function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
-  return`<h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">🎓 Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p>
+  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">🎓 Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p></div>
+  <div class="bento">
   ${sinRed&&!localMode?`<div class="warn">📴 <b>Sin conexión.</b> Puedes jugar en este móvil como teléfono central, sin internet: contadores, relojes, respondo y turnos extra funcionan en local y la partida se guarda en el móvil.</div>`:''}
   ${localGuardada()&&!code?`<div class="card"><h2>📴 Partida sin conexión guardada</h2><p class="small">Sigue en este móvil tal como la dejaste.</p><div class="row"><button class="p g" data-a="resumelocal">Continuar partida local</button><button data-a="forgetlocal">Borrarla</button></div></div>`:''}
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
   ${!DB?'<div class="warn"><b>Modo prueba:</b> sin conexión con la base de datos solo funciona entre pestañas de este mismo navegador.</div>':''}
-  <div class="card"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist><label>Color</label>${colors()}
+  <div class="card bhero"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist><label>Color</label>${colors()}
 <label>🎨 Tema visual</label><div class="temas">${TEMAS.map(([id,n,c])=>`<button data-a="tema" data-v="${id}" class="${tema===id?'on':''}" aria-pressed="${tema===id}"><span class="sw" style="background:${c}"></span>${n}</button>`).join('')}</div>
 </div>
-  <div class="card">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
+  <div class="card bw">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
   :`<label>¿Cómo vais a jugar?</label><div class="seg">
   <button data-a="mode" data-v="multi" class="${modoCentral?'':'on'}">📱 Cada uno<br>con su teléfono</button>
   <button data-a="mode" data-v="central" class="${modoCentral?'on':''}">🖥️ Un solo teléfono<br>central</button></div>
@@ -980,13 +1051,13 @@ function home(){
   <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">🃏 Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">📊 Estadísticas</button><button class="g" data-a="search">🔎 Cartas</button></div></div>`}
   <div class="card"><h2>👥 Mi grupo</h2><p class="small">${grupo.length?grupo.map(g=>`<span class="badge" style="border-left:8px solid ${COL[g.c]}">${esc(g.n)}</span>`).join(' '):'Guarda a tus jugadores habituales con su color y añádelos de un toque en mesas centrales o de invitados, sin escribir ni escanear QR.'}</p>
   <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">👥 ${grupo.length?'Editar mi grupo ('+grupo.length+')':'Guardar mi grupo'}</button></div>
-  ${inv?'':`<div class="card"><h2>Cuenta de Google (opcional)</h2>
+  ${inv?'':`<div class="card bw"><h2>Cuenta de Google (opcional)</h2>
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
   :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>`
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
 </div>`}
-`;
+  </div>`;
 }
 const link=()=>location.origin+location.pathname+'?m='+code+(localMode?'&local=1':DB?'&db='+encodeURIComponent(DB):'');
 function lobby(){
@@ -1841,6 +1912,24 @@ setInterval(()=>{
   }
   checkTime();
 },250);
+
+/* Parallax suave del fondo (mesh) y la portada: solo presentación.
+   Respeta prefers-reduced-motion y el tema Ahorro (capas ocultas). */
+(()=>{
+  const mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+  let tx=0,ty=0,cx=0,cy=0,raf=0;
+  const activo=()=>!(mq&&mq.matches)&&document.documentElement.dataset.tema!=='ahorro';
+  const paso=()=>{
+    raf=0;cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;
+    const st=document.documentElement.style,sy=window.scrollY||0;
+    st.setProperty('--plx1x',(cx*14)+'px');st.setProperty('--plx1y',(cy*10-sy*.05)+'px');
+    st.setProperty('--plx2x',(-cx*22)+'px');st.setProperty('--plx2y',(-cy*16-sy*.11)+'px');
+    if(Math.abs(tx-cx)>.01||Math.abs(ty-cy)>.01)raf=requestAnimationFrame(paso);
+  };
+  const pide=()=>{if(activo()&&!raf)raf=requestAnimationFrame(paso)};
+  window.addEventListener('pointermove',e=>{tx=(e.clientX/Math.max(1,innerWidth)-.5)*2;ty=(e.clientY/Math.max(1,innerHeight)-.5)*2;pide()},{passive:true});
+  window.addEventListener('scroll',pide,{passive:true});
+})();
 
 window.addEventListener('offline',()=>{sinRed=true;if(!localMode)online=false;render()});
 window.addEventListener('online',()=>{sinRed=false;render()});
