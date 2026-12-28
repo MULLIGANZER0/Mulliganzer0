@@ -905,13 +905,14 @@ function effects(){
 }
 function roulette(e){
   const pool=(e.pool||[]).filter(i=>S.j[i]);if(!pool.length)return;
-  const box=$('#big');spin=true;box.style.display='flex';let k=0;const total=18+pool.indexOf(e.a);
+  const box=$('#big');spin=true;bigCancel=false;box.style.display='flex';let k=0;const total=18+pool.indexOf(e.a);
   (function step(){
+    if(bigCancel)return;
     const i=pool[k%pool.length];
-    box.innerHTML=`<div style="font-size:70px">🎯</div><div style="color:#fff;background:${COL[S.j[i].c]||COL[7]};border-radius:24px;padding:22px 34px">${esc(S.j[i].n)}</div>`;
+    box.innerHTML=`<button type="button" class="bigclose" aria-label="Cerrar">✕</button><div style="font-size:70px">🎯</div><div style="color:#fff;background:${COL[S.j[i].c]||COL[7]};border-radius:24px;padding:22px 34px">${esc(S.j[i].n)}</div>`;
     tone(500+k*25,.05,0,'square',.1);
     if(k++<total)setTimeout(step,60+k*k*.6);
-    else{box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕</button>');SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
+    else{SND.teToca();spin=false;setTimeout(()=>{if(!spin)box.style.display='none'},3500)}
   })();
 }
 
@@ -1216,7 +1217,8 @@ function lobby(){
   <div class="card">${opt('min','min','Minutos por jugador')}${opt('vida','vida','Vidas iniciales')}${opt('extra','extra','Segundos extra por turno')}
   <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div></div>
   <div class="card"><h2>😀 Reacciones</h2><div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div></div>
-  <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>🃏 Empezar · mulligans y quién empieza</button>`;
+  <button class="p" style="width:100%" data-a="start" ${o.length<2?'disabled':''}>🃏 Empezar · mulligans y quién empieza</button>
+  <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir de la mesa</button>`;
 }
 function rule0(){
   const o=order(S),ef=m=>Math.max(+(m?.bracket||0),+((m?.combos||[]).length?Math.max(m?.est||0,4):(m?.est||0))),bs=o.map(i=>ef(S.j[i].mazo)).filter(Boolean);
@@ -1343,7 +1345,8 @@ function mulligans(){
   ${!puedeJugar&&!esAnfitrion()?'<p class="small" style="text-align:center;margin-top:8px">Cuando todos estén listos y haya quién empiece, se podrá jugar. El anfitrión puede forzar el inicio.</p>':''}
   <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
   <button style="width:100%;margin-top:10px" data-a="volversala">🪑 Volver a la sala</button>
-  <p class="small" style="text-align:center;margin-top:6px">Volver a la sala no pierde jugadores ni mazos.</p></div>`;
+  <p class="small" style="text-align:center;margin-top:6px">Volver a la sala no pierde jugadores ni mazos.</p>
+  <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir de la mesa</button></div>`;
 }
 function central(){
   const o=order(S);
@@ -1358,6 +1361,7 @@ function central(){
     <p class="small" style="text-align:center;margin-top:8px">${o.filter(i=>S.j[i].listo).length}/${o.length} listos</p></div>`
   :`<div id="grid">${o.map(i=>tile(i,false,true)).join('')}</div>`}
   <button style="width:100%;margin-top:8px" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button>
+  <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir</button>
   <p class="small" style="text-align:center;margin-top:8px">Vista de espectador: sin controles de juego.</p></div>`;
 }
 function game(){
@@ -1386,7 +1390,8 @@ function game(){
       :yoPila?'✋ Responder por encima de '+esc(name(top))
       :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
     return `<button class="bigresp ${yoTop?'on':'p'}" data-a="respuesta" ${why(me)?'disabled':''}>${txt}</button>`})()}
-  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.':'Todos vibran, corre tu reloj y los demás quedan pausados. Otro puede responder por encima; al soltar, vuelve al anterior.'}</p>`;
+  <p class="small" style="text-align:center">${esCentral()?'Al pulsar ¡RESPONDO! eliges quién responde o suelta: corre el reloj de quien está arriba de la pila y los demás quedan pausados.':'Todos vibran, corre tu reloj y los demás quedan pausados. Otro puede responder por encima; al soltar, vuelve al anterior.'}</p>
+  <button style="width:100%;margin-top:10px" data-a="salir">✕ Salir de la partida</button>`;
 }
 const stepper=(t,f,label,v)=>`<div class="st"><span class="g">${label}</span><button data-a="bump" data-v="${esc(t)}|${f}|-1">−</button><b>${v||0}</b><button data-a="bump" data-v="${esc(t)}|${f}|1">+</button></div>`;
 const cmdSources=not=>order(S).filter(i=>i!==not).flatMap(i=>S.j[i].par?[[i,S.j[i].n+' (1º)'],[i+'_b',S.j[i].n+' (2º)']]:[[i,S.j[i].n]]);
@@ -1446,6 +1451,7 @@ function sheetHTML(){
       ${bloque('mvp','⭐ MVP')}${bloque('villano','😈 Villano')}</div>`})()}
     <button class="rematchbtn p" style="margin-top:14px" data-a="reiniciar">🔄 Reiniciar · contadores a cero y a los mulligans</button>
     <button style="width:100%;margin-top:8px;min-height:56px" data-a="rematch">🪑 Revancha · a los mulligans</button>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="volversala">🪑 Volver a la sala</button><button class="g" data-a="salir">✕ Salir de la mesa</button></div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="shareresumen">📸 Compartir resumen</button><button class="g" data-a="sheet" data-v="history">Historial</button></div>
     ${S.cfg.noche?`<button style="width:100%;margin-top:8px" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Ver clasificación de la noche</button>`:''}`}
   if(k==='decks')return`<h2>🃏 Mis mazos</h2>
@@ -1571,6 +1577,7 @@ function render(){
   const faseAhora=S?S.fase:null;
   if((faseAhora==='juego'||faseAhora==='mulligans')&&lastFase!==faseAhora)window.scrollTo(0,0);
   lastFase=faseAhora;
+  armarAtras();
   const q=$('#qr');
   if(q){const l=link();
     if(window.QRCode){new QRCode(q,{text:l,width:220,height:220,correctLevel:QRCode.CorrectLevel.L})}
@@ -1660,6 +1667,28 @@ function rematchSala(){store.tx(s=>{
   reconstruirJugadores(s);
 })}
 function share(){const l=link();navigator.share?navigator.share({title:'Mulligan Zero',url:l}).catch(()=>{}):navigator.clipboard?.writeText(l).then(()=>toast('Enlace copiado'),()=>prompt('Copia el enlace',l))}
+/* Salir de la mesa a la pantalla inicial: con confirmación solo si hay
+   una partida en curso (en sala o en mulligans se sale sin preguntar). */
+function salirMesa(){
+  if(S&&(S.fase==='juego'||S.fase==='fin')&&!confirm('¿Salir de la partida? Saldrás a la pantalla inicial; la mesa seguirá ahí para los demás.'))return;
+  sheet=null;clearSession();location.href=location.pathname;
+}
+/* Cerrar el overlay grande (dados sueltos, ruleta): también mientras
+   está girando, para no quedarse atrapado esperando a que pare. */
+let bigCancel=false;
+function cerrarBig(){bigCancel=true;spin=false;const b=$('#big');if(b)b.style.display='none'}
+/* Botón atrás del navegador: primero cierra lo que haya abierto dentro
+   de la app (tutorial, overlay, panel) y solo al final sale de la mesa;
+   así no salta fuera de la app ni deja pantallas huérfanas. */
+let backArmada=false;
+function armarAtras(){if(backArmada)return;if(S||sheet||tutorial!==null){try{history.pushState({mz:1},'',location.href);backArmada=true}catch(e){}}}
+window.addEventListener('popstate',()=>{
+  backArmada=false;
+  if(tutorial!==null){cerrarTutorial();armarAtras();return}
+  const b=$('#big');if(b&&b.style.display==='flex'){cerrarBig();armarAtras();return}
+  if(sheet){closeSheet();armarAtras();return}
+  if(S)salirMesa();
+});
 
 /* ---------- protección ante cierres: sesión guardada ---------- */
 function saveSession(){if(code&&pid&&!spectator)jset('mz_sesion',{code,pid,local:!!localMode,nombre:(S&&S.j[pid]&&S.j[pid].n)||ls.get('nombre')||'',ts:Date.now()})}
@@ -1824,6 +1853,7 @@ const ACT={
   partner:()=>store.tx(s=>{s.j[pid].par=!s.j[pid].par}),
   claim:v=>{pid=v;who().set('pid_'+code,v);seen=null;saveSession();render()},
   leave:()=>{clearSession();location.href=location.pathname},
+  salir:()=>salirMesa(),
   open:v=>{sheet={k:'player',t:v};render()},
   cmdcard:v=>{sheet={k:'cmdcard',t:v};render();const mz=S&&S.j[v]&&S.j[v].mazo;if(!mz)return;
     if(mz.cmd&&(!mz.carta||!mz.cmdTxt))fetchCmd(mz.cmd);
@@ -1848,14 +1878,16 @@ const ACT={
     const caras=v==='moneda'?2:+v.slice(1);
     const r=v==='moneda'?(Math.random()<.5?'Cara':'Cruz'):1+Math.floor(Math.random()*caras);
     sheet=null;render();
-    const box=$('#big');spin=true;box.style.display='flex';let k=0;
+    const box=$('#big');spin=true;bigCancel=false;box.style.display='flex';let k=0;
     const reducido=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     /* Un dado 3D que rueda de verdad (o la moneda girando), no un
        recuadro con números: el DOM se crea una vez y solo cambia la cara. */
     box.innerHTML=v==='moneda'
       ?`<div class="moneda" id="bigdie">?</div><p style="font-size:18px">${esc(v)}</p>`
       :`<span class="dado3d"><span class="dadoin rodando" id="bigdie" style="--c:#7e22ce"><span class="dadoface" id="bigface">${caras===6?pipsHTML(1):'?'}</span></span></span><p style="font-size:18px">${esc(v)}</p>`;
+    box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕</button>');
     (function step(){
+      if(bigCancel)return;
       const muestra=v==='moneda'?(k%2?'Cara':'Cruz'):1+Math.floor(Math.random()*caras);
       if(v==='moneda'){const m=box.querySelector('#bigdie');if(m)m.textContent=muestra}
       else{const f=box.querySelector('#bigface');if(f)f.innerHTML=caras===6?pipsHTML(muestra):String(muestra)}
@@ -1866,7 +1898,7 @@ const ACT={
           if(v==='moneda')d.textContent=r;
           else{const f=box.querySelector('#bigface');if(f)f.innerHTML=caras===6?pipsHTML(r):String(r)}}
         tone(150,.13,0,'triangle',.3,60);
-        spin=false;box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕</button>');
+        spin=false;if(!box.querySelector('.bigclose'))box.insertAdjacentHTML('beforeend','<button type="button" class="bigclose" aria-label="Cerrar">✕</button>');
         store.tx(s=>{addLog(s,{tipo:'dado',k:v,r})});
         setTimeout(()=>{if(!spin)box.style.display='none'},4000)}
     })();
@@ -2079,7 +2111,10 @@ function openAttack(t){
   render();
 }
 document.addEventListener('click',e=>{
-  if($('#big').style.display==='flex'&&!spin&&e.target.closest('#big')){$('#big').style.display='none';return}
+  if($('#big').style.display==='flex'&&e.target.closest('#big')){
+    if(e.target.closest('.bigclose')){cerrarBig();return}
+    if(!spin){cerrarBig();return}
+    return}
   if(e.target===$('#sheet')){closeSheet();return}
   const el=e.target.closest('[data-a]');
   if(el&&!el.disabled){
