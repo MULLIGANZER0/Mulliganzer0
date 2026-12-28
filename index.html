@@ -157,64 +157,25 @@ button.dadopick:active{transform:none;box-shadow:none;filter:none}
 .dadoestado{font-size:13.5px;color:var(--suave);min-height:20px;margin-top:1px}
 .dadocell.mio .dadoestado{color:var(--oro2);font-weight:700}
 .tension{text-align:center;font-size:18px;font-weight:800;color:var(--oro2);margin-top:10px;animation:latepulso 1.2s ease-in-out infinite}
-/* ===== Mesa Exprés: un móvil central, jugadores = zonas de una mesa
-   rectangular vista desde arriba, cada zona orientada hacia su lado ===== */
-.exptable{display:grid;gap:8px;height:calc(100dvh - 152px);min-height:470px}
-.zone{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(165deg,var(--c) 0%,#1c1633 84%);border:1px solid #ffffff30;box-shadow:0 8px 22px #0008,inset 0 1px 0 #ffffff22}
-.zone.turn{border-color:var(--oro);box-shadow:0 0 0 2px var(--oro),0 0 24px #e8c46855}
-.zone.act{border-color:#fb923c;box-shadow:0 0 0 2px #fb923c,0 0 22px #fb923c55}
-.zone.dead{filter:grayscale(1);opacity:.55}
-.zone.primero{outline:3px solid var(--oro);box-shadow:0 0 0 2px #0008,0 0 28px #e8c46866}
-.zone.atacante{outline:4px solid #f87171;box-shadow:0 0 26px #f8717188}
-.zone.zover{outline:4px solid #fff;transform:scale(1.03)}
-.zonein{position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px;text-align:center}
-.zonein.r90{transform:translate(-50%,-50%) rotate(90deg)}
-.zonein.r180{transform:translate(-50%,-50%) rotate(180deg)}
-.zonein.r270{transform:translate(-50%,-50%) rotate(-90deg)}
-.zone .nm{font-size:16px;display:flex;align-items:center;gap:6px;justify-content:center}
-.zone .nm .chip{width:13px;height:13px;border-radius:4px;flex:none}
-.zone .life{font-size:clamp(36px,10.5vw,62px)}
-.zone .pm{gap:6px}
-.zone .pm button{width:54px;height:54px;min-height:54px;font-size:29px;border-radius:17px}
-/* Zonas laterales (rotadas ±90°): el contenido se reparte en dos grupos
-   a lo largo del eje largo de la zona, porque en columna no cabe. */
-.zonein.zrow{flex-direction:row;gap:8px}
-.zgrp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
-.zonein.zrow .dado3d{width:48px;height:48px}
-.zonein.zrow .dadoin{width:48px;height:48px}
-.zonein.zrow .dadoface{font-size:22px}
-.zonein.zrow .pm button{width:48px;height:48px;min-height:48px;font-size:26px;border-radius:15px}
-.zonein.zrow .life{font-size:38px}
-.zonein.zrow .tags span{font-size:11.5px;padding:1px 6px}
-.zonein.zrow .zonerow button{min-height:42px}
-/* Mulligans en zona: pila compacta para que quepa en las zonas cortas. */
-.zone.mull .dado3d{width:48px;height:48px}
-.zone.mull .dadoin{width:48px;height:48px}
-.zone.mull .dadoface{font-size:22px}
-.zone.mull .dadoestado{font-size:12.5px;min-height:16px}
-.zone.mull .mullcount{gap:7px;margin:2px 0}
-.zone.mull .mullcount button{width:44px;height:44px;min-height:44px;font-size:24px}
-.zone.mull .mullcount .n{font-size:30px;min-width:44px}
-.zone.mull .listobtn{min-height:38px;font-size:14px;padding:7px 10px}
-.zone .zonerow{display:flex;gap:4px;margin-top:4px;flex-wrap:nowrap;justify-content:center}
-.zone .zonerow button{min-height:46px;padding:8px 6px;font-size:15px}
-.zone [data-zdrag]{touch-action:none;background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;font-weight:800}
-.zone [data-zhold]{touch-action:none}
-.zone .dado3d{width:74px;height:74px}
-.zone .dadoin{width:74px;height:74px}
-.zone .dadoface{font-size:33px}
-.zone .mullcount .n{font-size:36px;font-weight:900;min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
-.zone .mullcount button{width:52px;height:52px;min-height:52px;padding:0;font-size:27px}
-.zone .listobtn{min-height:46px;font-size:15.5px;padding:9px 12px;width:auto}
-.expcenter{display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;text-align:center;padding:7px;border:2px dashed #ffffff2e;border-radius:18px;overflow:auto}
-.expcenter button{font-size:15.5px;padding:11px 8px}
-.expcenter .dadomodos{width:100%;margin:0}
-.expcenter .dadomodos button{min-height:46px;font-size:13px;padding:8px 3px}
-.expcenter .dadores{max-height:110px;overflow:auto;width:100%;font-size:13px}
-.expcenter .dadofila{font-size:13.5px;padding:3px 6px}
-.expcenter .dadofila .d20{font-size:18px}
-html[data-tema=ahorro] .zone{background:#050505!important;background-image:none!important;border-color:#3a3a3a}
-html[data-tema=ahorro] .expcenter{border-color:#3a3a3a}
+/* ===== Mesa Exprés: un móvil central, sin nombres. Antes de jugar,
+   UNA sola pantalla como la sala de mulligans normal: una tarjeta
+   ancha por jugador con solo lo esencial (su número, su dado d20
+   — gana el más alto — y su contador de mulligans). Sin zonas
+   rotadas ni bloque central: en vertical todo se lee sin desbordes. ===== */
+.expcard{border-left:10px solid var(--c,#4b5563)}
+.expcard.primero{outline:3px solid var(--oro);box-shadow:0 0 0 2px #0008,0 0 30px #e8c46866}
+.exphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.exphead .chip{width:14px;height:14px;border-radius:4px;flex:none}
+.exphead .nm{font-size:21px;font-weight:900}
+.expcols{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+.expcols .dadocell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.expmull{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.expmull .lab{font-weight:700;font-size:16px;text-align:center}
+.expmull .mullcount{margin:0;gap:6px}
+.expmull .mullcount .n{font-size:40px;min-width:46px}
+.expmull .mullcount button{width:46px;height:46px;min-height:46px;font-size:27px}
+.expcard .listobtn{width:100%;margin-top:10px}
+html[data-tema=ahorro] .expcard.primero{outline-color:#fff}
 #confeti{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
 #confeti i{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px;opacity:.95;animation:confall linear forwards}
 @keyframes confall{to{transform:translateY(110vh) rotate(680deg)}}
@@ -1410,7 +1371,7 @@ function home(){
   <p class="small">${modoCentral?'Este móvil va al centro y controla a todos los jugadores: los añades tú en la sala, sin QR ni códigos para los demás.':'Cada jugador entra desde su móvil con el QR o el código de la mesa.'}</p>
   <button class="p" style="width:100%" data-a="create">${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
   <button class="p" style="width:100%;margin-top:8px" data-a="express">⚡ Mesa Exprés · un móvil, sin nombres</button>
-  <p class="small">Lo directo: este móvil va al centro como una mesa de verdad. Eliges 2-6 jugadores y cada uno es una zona de la mesa («Jugador 1», «Jugador 2»…), con sus mulligans, su dado y sus vidas en su lado. Sin cuentas, sin códigos, sin QR y sin conexión.</p>
+  <p class="small">Lo directo: eliges 2-6 jugadores y cada uno es una posición («Jugador 1», «Jugador 2»…) con su tarjeta: su dado, sus mulligans y sus vidas. Sin cuentas, sin códigos, sin QR y sin conexión.</p>
   <button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
   <p class="small">Sin internet ni cuenta: añades a los jugadores a mano en este móvil y la partida queda guardada aquí aunque cierres la app.</p>
   <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
@@ -1592,41 +1553,30 @@ function mulligans(){
    Reemplaza al antiguo modo invitados como vía rápida. Un solo móvil
    en el centro de la mesa, local y sin conexión (localStore, como el
    modo sin conexión). Sin nombres, cuentas, mazos, códigos ni QR: los
-   jugadores son POSICIONES («Jugador 1»…«Jugador 6», asiento = orden
-   de turno en el sentido de las agujas del reloj) y cada uno juega en
-   SU ZONA de una mesa rectangular vista desde arriba, con el contenido
-   rotado hacia su lado de la mesa. Flujo directo, sin sala: elegir
-   número (y reloj) → mulligans en la zona → su dado en la zona →
-   partida en la misma vista. Reutiliza el motor de siempre: mesa
-   local central (cfg.central), mulligans, sorteo de dados, relojes,
-   ¡RESPONDO!, calculadora y panel de contadores. */
-let exprSetup=false,exprN=4,exprMin=0,atacanteExpr=null;
-/* Posiciones en el sentido de las agujas del reloj empezando por el
-   lado de abajo: abajo → izquierda → arriba → derecha. rot es hacia
-   dónde mira el contenido: 0 abajo, 90 izquierda, 180 arriba, -90
-   derecha (el texto se lee desde ese lado de la mesa). */
-const EXP_LAYOUTS={
- 2:{areas:"'t t t t' 'cc cc cc cc' 'b b b b'",rows:'1fr .55fr 1fr',pos:{0:'b',1:'t'},rot:{0:0,1:180}},
- 3:{areas:"'tl tl tr tr' 'cc cc cc cc' 'b b b b'",rows:'1fr .55fr 1fr',pos:{0:'b',1:'tl',2:'tr'},rot:{0:0,1:180,2:180}},
- 4:{areas:"'. t t .' 'l cc cc r' 'l cc cc r' 'l cc cc r' '. b b .'",rows:'1.25fr .8fr .8fr .8fr 1.25fr',pos:{0:'b',1:'l',2:'t',3:'r'},rot:{0:0,1:90,2:180,3:-90}},
- 5:{areas:"'tl tl tr tr' 'l cc cc cc' 'l cc cc cc' 'l cc cc cc' 'bl bl br br'",rows:'1.25fr .8fr .8fr .8fr 1.25fr',pos:{0:'bl',1:'l',2:'tl',3:'tr',4:'br'},rot:{0:0,1:90,2:180,3:180,4:0}},
- 6:{areas:"'tl tl tr tr' 'l cc cc r' 'l cc cc r' 'l cc cc r' 'bl bl br br'",rows:'1.25fr .8fr .8fr .8fr 1.25fr',pos:{0:'bl',1:'l',2:'tl',3:'tr',4:'r',5:'br'},rot:{0:0,1:90,2:180,3:180,4:-90,5:0}}
-};
-const expLayout=n=>EXP_LAYOUTS[n]||EXP_LAYOUTS[4];
+   jugadores son POSICIONES («Jugador 1»…«Jugador 6»). La previa es
+   UNA sola pantalla, como la sala de mulligans normal: una tarjeta
+   ancha por jugador con solo lo esencial — su número, su dado d20
+   (SOLO gana el más alto; si hay empate, re-tiran solo los empatados)
+   y su contador de mulligans — y «¡A jugar!» al final. Sin selector
+   de modo, sin bloque central y sin zonas rotadas: en un móvil
+   vertical todo se lee sin desbordes. La partida usa la vista de
+   mesa central normal (baldosas legibles), manteniendo las
+   posiciones sin nombres. */
+let exprSetup=false,exprN=4,exprMin=0;
 async function createExpress(){
   if(localGuardada()&&!confirm('Ya hay una partida guardada en este móvil. ¿Empezar la mesa Exprés y borrar la anterior?'))return;
   localMode=true;modoCentral=true;spectator=false;store=localStore();code=LOCAL_CODE;
   const j={},ids=[];
   for(let k=0;k<exprN;k++){const id=uid();ids.push(id);
     j[id]={n:'Jugador '+(k+1),c:k%COL.length,rec:[],asiento:k+1,vida:40,ms:0,mull:0,par:false,mazo:null,dmg:{},mana:{},custom:{}}}
-  pid=ids[0];who().set('pid_'+code,pid);exprSetup=false;atacanteExpr=null;
-  await store.create(code,{fase:'mulligans',creada:store.now(),cfg:{min:exprMin||25,vida:40,extra:0,lento:0,invitados:true,central:true,local:true,expres:true,sintiempo:!exprMin,noche:null,host:pid},j});
-  saveSession();watch();toast('⚡ Mesa Exprés lista: cada uno a su zona');
+  pid=ids[0];who().set('pid_'+code,pid);exprSetup=false;
+  await store.create(code,{fase:'mulligans',creada:store.now(),dadoModo:'alto',cfg:{min:exprMin||25,vida:40,extra:0,lento:0,invitados:true,central:true,local:true,expres:true,sintiempo:!exprMin,noche:null,host:pid},j});
+  saveSession();watch();toast('⚡ Mesa Exprés lista: dados y mulligans en cada tarjeta');
 }
 function exprSetupHTML(){
   return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><p class="s">⚡ Mesa Exprés</p></div>
   <div class="card"><h2>⚡ Mesa Exprés · un móvil en el centro</h2>
-  <p class="small">Sin nombres, sin cuentas, sin códigos y sin conexión: este móvil ES la mesa. Cada jugador juega en su zona, orientada hacia su lado. Mulligans y dado en la propia zona, y a jugar.</p>
+  <p class="small">Sin nombres, sin cuentas, sin códigos y sin conexión: este móvil ES la mesa. Cada jugador tiene su tarjeta con su dado y sus mulligans, y a jugar.</p>
   <label>¿Cuántos jugadores?</label>
   <div class="seg" style="grid-template-columns:repeat(5,1fr)">${[2,3,4,5,6].map(n=>`<button data-a="exprn" data-v="${n}" class="${exprN===n?'on':''}">${n}</button>`).join('')}</div>
   <label>⏱️ Reloj por jugador</label>
@@ -1636,9 +1586,9 @@ function exprSetupHTML(){
   <button style="width:100%;margin-top:8px" data-a="exprback">← Volver</button></div>`;
 }
 /* La celda de dado de UN jugador (la misma lógica de la arena de la
-   sala de mulligans, pero para pintarla dentro de su zona). */
+   sala de mulligans, pero para pintarla dentro de su tarjeta). */
 function dadoCellHTML(i){
-  const sor=S.sorteo;if(!sor)return`<div class="dadoestado">🎲 Aún sin dados:<br>preparadlos en el centro</div>`;
+  const sor=S.sorteo;if(!sor)return`<div class="dadocell"><div class="dadoestado">🎲 Aún sin dados:<br>preparadlos arriba</div></div>`;
   const rAct=rondaActual(S),fin=sor.estado==='fin';
   const parcial=!fin&&rAct<sor.tiradas.length?sor.tiradas[rAct]:{};
   const parts=fin?[]:participantesRonda(S,rAct);
@@ -1658,91 +1608,53 @@ function dadoCellHTML(i){
   const dado=`<span class="dado3d"><span class="dadoin ${rodando?'rodando':''}" data-dadoin="${esc(i)}" style="--c:${COL[S.j[i].c]||COL[7]}"><span class="dadoface" data-dadoface="${esc(i)}">${cara}</span></span></span>`;
   return`<div class="${cls}">${mio?`<button type="button" class="dadopick" data-a="tirardado" data-v="${esc(i)}" aria-label="Tirar el dado de ${esc(S.j[i].n)}">${dado}</button>`:`<div class="dadopick" aria-hidden="true">${dado}</div>`}<div class="dadoestado">${estado}</div></div>`;
 }
-const expZoneIn=(i,k,L,inner)=>{
-  const rot=L.rot[k]||0,cls=(rot===180?'r180':rot===90?'r90':rot===-90?'r270':'')+(rot===90||rot===-90?' zrow':'');
-  return`<div class="zonein ${cls}"${rot===90||rot===-90?` data-rot="${rot}"`:''}>${inner}</div>`;
-};
-function expZoneMull(i,k,L){
-  const p=S.j[i],rot=L.rot[k]||0;
-  const nombre=`<div class="nm"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span>Jugador ${k+1}${S.primero===i?' 👑':''}</div>`;
-  const mull=`<div class="mullcount"><span style="font-weight:700">🃏 Mulligans</span>
-    <button data-a="mull" data-v="${esc(i)}|-1" ${p.mull?'':'disabled'} aria-label="Quitar un mulligan a Jugador ${k+1}">−</button><span class="n">${p.mull||0}</span><button data-a="mull" data-v="${esc(i)}|1" aria-label="Añadir un mulligan a Jugador ${k+1}">+</button></div>`;
-  const listo=`<div class="zonerow"><button class="listobtn ${p.listo?'on':'p'}" data-a="listo" data-v="${esc(i)}">${p.listo?'✅ Listo':'✋ Estoy listo'}</button></div>`;
-  const inner=(rot===90||rot===-90)
-    ?`<div class="zgrp">${nombre}${dadoCellHTML(i)}</div><div class="zgrp">${mull}${listo}</div>`
-    :`${nombre}${dadoCellHTML(i)}${mull}${listo}`;
-  return`<div class="zone mull ${S.primero===i?'primero':''}" style="grid-area:${L.pos[k]};--c:${COL[p.c]||COL[7]}">${expZoneIn(i,k,L,inner)}</div>`;
-}
-function expCenterMull(){
-  const o=order(S),listos=o.filter(i=>S.j[i].listo).length,todos=listos===o.length;
-  const puedeJugar=todos&&S.primero&&S.j[S.primero];
-  return`<div class="expcenter" style="grid-area:cc">
-  <div class="primeroBig" style="font-size:21px;margin:0">${S.primero&&S.j[S.primero]?'👑 Empieza Jugador '+(o.indexOf(S.primero)+1):'🃏 Mulligans'}</div>
-  <p class="small" style="margin:0">Cada jugador marca sus mulligans en su zona y tira SU dado tocándolo.</p>
-  <div class="dadomodos">${Object.entries(DADO_MODOS).map(([m,txt])=>`<button data-a="dadomodo" data-v="${m}" class="${(S.dadoModo||'alto')===m?'on':''}">${txt}</button>`).join('')}</div>
-  ${S.sorteo?'':'<button class="p" style="width:100%" data-a="iniciarsorteo">🎲 Preparar los dados</button>'}
-  ${S.sorteo&&S.sorteo.estado==='tirando'?'<button style="width:100%" data-a="iniciarsorteo">↩️ Reiniciar el sorteo</button>':''}
-  ${S.sorteo?dadoResultadosHTML():''}
-  <div class="row" style="justify-content:center;margin:0"><span class="small">👑 A mano:</span>${o.map((i,k)=>`<button data-a="elegirprimero" data-v="${esc(i)}" class="${S.primero===i?'on':''}" style="min-height:42px;padding:8px 10px">J${k+1}</button>`).join('')}</div>
-  <p class="small" style="margin:0">${listos}/${o.length} listos${S.primero&&S.j[S.primero]?'':' · falta elegir quién empieza'}</p>
-  <button class="p" style="width:100%" data-a="jugar" ${puedeJugar?'':'disabled'}>⚔️ ¡A jugar!</button>
-  ${!puedeJugar?'<button style="width:100%" data-a="forzarjugar">⏩ Forzar y jugar</button>':''}
-  <button style="width:100%" data-a="leave">✕ Salir</button></div>`;
-}
-function expressMull(){
-  const o=order(S),L=expLayout(o.length);
-  return`<div id="top"><div class="g">⚡ <b>Mesa Exprés</b> · 🃏 Mulligans y quién empieza · 📴 en este móvil</div></div>
-  <div class="exptable" style="grid-template-areas:${L.areas};grid-template-rows:${L.rows};grid-template-columns:repeat(4,1fr)">${o.map((i,k)=>expZoneMull(i,k,L)).join('')}${expCenterMull()}</div>`;
-}
-function expZoneGame(i,k,L){
-  const p=S.j[i],w=why(p),rot=L.rot[k]||0;
-  const esTurno=S.fase==='juego'&&S.turno&&S.turno.pid===i,resp=S.fase==='juego'&&respTop(S)===i;
-  const mx=Math.max(0,...Object.values(p.dmg));
-  const nombre=`<div class="nm"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span>Jugador ${k+1}${esTurno?' 👑':''}${resp?' ✋':''}${w?' · '+w:''}</div>`;
-  const vidas=`<div class="pm"><button data-zhold="${esc(i)}|-1" aria-label="Quitar 1 vida a Jugador ${k+1}">−</button><div class="life">${p.vida}</div><button data-zhold="${esc(i)}|1" aria-label="Dar 1 vida a Jugador ${k+1}">+</button></div>`;
-  const reloj=S.cfg.sintiempo?'':`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
-  const tags=`<div class="tags">${p.veneno?`<span>☠️ Veneno ${p.veneno}</span>`:''}${mx?`<span>🛡️ Comandante ${mx}/21</span>`:''}${p.extras?`<span>➕ Extra ×${p.extras}</span>`:''}${S.monarca===i?'<span>👑 Monarca</span>':''}${pilaResp(S).includes(i)&&!resp?'<span>✋ En la pila</span>':''}</div>`;
-  const botones=`<div class="zonerow">
-      <button data-zdrag="${esc(i)}" aria-label="Atacar desde la zona de Jugador ${k+1}">⚔️</button>
-      <button data-a="open" data-v="${esc(i)}" aria-label="Contadores de Jugador ${k+1}">🧮</button>
-      <button data-a="bump" data-v="${esc(i)}|veneno|-1" aria-label="Quitar 1 de veneno a Jugador ${k+1}">☠️−</button>
-      <button data-a="bump" data-v="${esc(i)}|veneno|1" aria-label="Dar 1 de veneno a Jugador ${k+1}">☠️+</button>
-    </div>`;
-  const inner=(rot===90||rot===-90)
-    ?`<div class="zgrp">${nombre}${vidas}</div><div class="zgrp">${reloj}${tags}${botones}</div>`
-    :`${nombre}${vidas}${reloj}${tags}${botones}`;
-  return`<div class="zone ${esTurno?'turn':''} ${resp?'act':''} ${w?'dead':''} ${atacanteExpr===i?'atacante':''}" style="grid-area:${L.pos[k]};--c:${COL[p.c]||COL[7]}" data-zdrop="${esc(i)}" data-ztap="${esc(i)}">${expZoneIn(i,k,L,inner)}</div>`;
-}
-function expressGame(){
-  const o=order(S),L=expLayout(o.length);
-  const fin=S.fase==='fin',w=fin?alive(S)[0]:null;
-  if(atacanteExpr&&(!S.j[atacanteExpr]||fin))atacanteExpr=null;
-  const top=respTop(S);
-  return`<div id="top"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button><div class="g">⚡ <b>Mesa Exprés</b>${fin?' · 🏁 Partida terminada':S.turno?` · Turno ${S.turno.n} · le toca a <b>Jugador ${o.indexOf(S.turno.pid)+1}</b>`:''}${S.pausa?' · ⏸️ En pausa':''}</div><button data-a="pause" class="${S.pausa?'on':''}">${S.pausa?'▶️':'⏸️'}</button></div>
-  <div class="exptable" style="grid-template-areas:${L.areas};grid-template-rows:${L.rows};grid-template-columns:repeat(4,1fr)">${o.map((i,k)=>expZoneGame(i,k,L)).join('')}
-  <div class="expcenter" style="grid-area:cc" data-zdrop="*">
-  ${fin?`<div class="primeroBig" style="font-size:23px;margin:0">🏆 ${w?'Gana Jugador '+(o.indexOf(w)+1):'Empate'}</div>
-    <button class="p" style="width:100%" data-a="rematch">🔄 Revancha · a los mulligans</button>
-    <button style="width:100%" data-a="salir">✕ Salir de la mesa</button>`
-  :`${top?`<div class="warn" style="margin:0;width:100%">✋ ¡Jugador ${o.indexOf(top)+1} está respondiendo!<br><span class="small" style="color:#fff">Corre su reloj · los demás pausados</span></div>`
-    :atacanteExpr&&S.j[atacanteExpr]?`<div class="warn" style="margin:0;width:100%">⚔️ Jugador ${o.indexOf(atacanteExpr)+1} ataca:<br><span class="small" style="color:#fff">Toca la zona de un rival, o suelta aquí para daño a todos</span></div>`
-    :`<div style="font-size:16px;font-weight:700">🌀 Centro de la mesa<br><span class="small">Suelta aquí un ⚔️ para hacer daño a todos a la vez</span></div>`}
-    <button class="p" style="width:100%" data-a="pass">⏭️ Pasar turno</button>
-    <button style="width:100%" data-a="respuesta">✋ ¡RESPONDO! · ¿quién?</button>
-    <button style="width:100%" data-a="expcombate">⚔️ Calculadora de combate</button>
-    <button style="width:100%" data-a="undomine">↶ Deshacer</button>`}
+/* La tarjeta de UN jugador en la previa Exprés: solo su número, su
+   dado y su contador de mulligans, todo grande y legible. */
+function expCard(i,k){
+  const p=S.j[i];
+  return`<div class="card expcard ${S.primero===i?'primero':''}" style="--c:${COL[p.c]||COL[7]}">
+  <div class="exphead"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span><span class="nm">Jugador ${k+1}</span>
+  ${S.primero===i?'<span class="badge">👑 Empieza</span>':''}<span class="badge">${p.listo?'✅ Listo':'⏳ Esperando'}</span></div>
+  <div class="expcols">${dadoCellHTML(i)}
+  <div class="expmull"><span class="lab">🃏 Mulligans</span>
+  <div class="mullcount"><button data-a="mull" data-v="${esc(i)}|-1" ${p.mull?'':'disabled'} aria-label="Quitar un mulligan a Jugador ${k+1}">−</button><span class="n">${p.mull||0}</span><button data-a="mull" data-v="${esc(i)}|1" aria-label="Añadir un mulligan a Jugador ${k+1}">+</button></div>
   </div></div>
-  <div class="warn slowbar" style="text-align:center;display:none"></div>`;
+  <button class="listobtn ${p.listo?'on':'p'}" data-a="listo" data-v="${esc(i)}">${p.listo?'✅ Listo · tocar para deshacer':'✋ Estoy listo'}</button>
+  </div>`;
 }
-/* Tocar una zona en partida: si hay un atacante elegido, es el objetivo
-   de su ataque; si es la propia zona del atacante, cancela; si no hay
-   atacante, abre el panel de contadores de esa zona. */
-function zoneTap(i){
-  if(!S||S.fase!=='juego'||!S.j[i])return;
-  if(atacanteExpr&&S.j[atacanteExpr]&&atacanteExpr!==i&&!why(S.j[i])){const a=atacanteExpr;atacanteExpr=null;setFocus(a);openAttack(i);return}
-  if(atacanteExpr===i){atacanteExpr=null;render();return}
-  sheet={k:'player',t:i};render();
+/* La previa Exprés completa, en una sola pantalla con scroll: tarjeta
+   de dados/mulligans por jugador y el resumen con «¡A jugar!». */
+function expressPre(){
+  const o=order(S);
+  const listos=o.filter(i=>S.j[i].listo).length,todos=listos===o.length;
+  const puedeJugar=todos&&S.primero&&S.j[S.primero];
+  const faltan=o.filter(i=>!S.j[i].listo);
+  return`<div id="top"><div class="g">⚡ <b>Mesa Exprés</b> · 🎲 Dados y 🃏 mulligans · 📴 en este móvil</div></div>
+  <div class="card"><h2 style="margin-top:0">🎲 ¿Quién empieza? · 🃏 Mulligans</h2>
+  <p class="small">Cada jugador toca SU dado en su tarjeta: d20, gana el más alto, y si hay empate re-tiran solo los empatados. Cada uno marca también sus mulligans y le da a «Estoy listo».</p>
+  ${S.primero&&S.j[S.primero]?`<div class="primeroBig">👑 Empieza Jugador ${o.indexOf(S.primero)+1}</div>`:'<p class="s">Aún no se sabe quién empieza</p>'}
+  ${S.sorteo?'':'<button class="p" style="width:100%" data-a="iniciarsorteo">🎲 Preparar los dados</button>'}
+  ${S.sorteo&&S.sorteo.estado==='tirando'?'<button style="width:100%;margin-top:8px" data-a="iniciarsorteo">↩️ Reiniciar el sorteo</button>':''}
+  ${S.sorteo?dadoResultadosHTML():''}
+  </div>
+  ${o.map((i,k)=>expCard(i,k)).join('')}
+  <div class="card"><h2 style="margin-top:0">${listos}/${o.length} listos${S.primero&&S.j[S.primero]?' · 👑 empieza Jugador '+(o.indexOf(S.primero)+1):' · falta saber quién empieza'}</h2>
+  ${faltan.length?`<p class="small">Esperando a: ${faltan.map(i=>'Jugador '+(o.indexOf(i)+1)).join(' · ')}</p>`:''}
+  <button class="rematchbtn p" data-a="jugar" ${puedeJugar?'':'disabled'}>⚔️ ¡A jugar!</button>
+  ${!puedeJugar?'<button style="width:100%;margin-top:8px" data-a="forzarjugar">⏩ Forzar y jugar</button>':''}
+  <button style="width:100%;margin-top:8px" data-a="leave">✕ Salir</button></div>`;
 }
+/* Fin de partida Exprés: tarjeta simple con el ganador y las
+   baldosas finales en solo lectura, sin zonas. */
+function expressFin(){
+  const o=order(S),w=alive(S)[0];
+  return`<div id="top"><div class="g">⚡ <b>Mesa Exprés</b> · 🏁 Partida terminada</div></div>
+  <div class="card" style="text-align:center"><div class="primeroBig">🏆 ${w?'Gana Jugador '+(o.indexOf(w)+1):'Empate'}</div>
+  <button class="p" style="width:100%" data-a="rematch">🔄 Revancha · a los dados y mulligans</button>
+  <button style="width:100%;margin-top:8px" data-a="salir">✕ Salir de la mesa</button></div>
+  <div id="grid" style="margin-top:12px">${o.map(i=>tile(i,false,true)).join('')}</div>`;
+}
+
 function central(){
   const o=order(S);
   return`<div class="central"><div id="top"><div class="g">📺 Pantalla central · Mesa ${esc(code)}${S.fase==='juego'?` · Turno ${S.turno.n} · <b>${esc(name(S.turno.pid))}</b>`:S.fase==='mulligans'?' · 🃏 Mulligans':''}${S.pausa?' · ⏸️ Pausa':''}${respTop(S)?' · ✋ ¡'+esc(name(respTop(S)))+' está respondiendo!':''}</div></div>
@@ -2015,7 +1927,7 @@ function render(){
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   const puerta=puertaHTML();
   if(exprSetup&&!S){app.innerHTML=exprSetupHTML();sh.style.display='none';sh.innerHTML='';lastSheetK='';renderTutorial();return}
-  app.innerHTML=puerta!==null?puerta:!S?home():esExpres()?(S.fase==='juego'||S.fase==='fin'?expressGame():expressMull()):S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
+  app.innerHTML=puerta!==null?puerta:!S?home():esExpres()?(S.fase==='juego'?game():S.fase==='fin'?expressFin():expressPre()):S.fase==='sala'?lobby():S.fase==='mulligans'?mulligans():game();
   const pantalla=!S?'home':S.fase;
   if(pantalla!==lastPantalla){lastPantalla=pantalla;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
   syncCmdArt();
@@ -2032,9 +1944,6 @@ function render(){
   if((faseAhora==='juego'||faseAhora==='mulligans')&&lastFase!==faseAhora)window.scrollTo(0,0);
   lastFase=faseAhora;
   armarAtras();
-  /* Zonas laterales de la mesa Exprés: el contenido va rotado 90°, así
-     que su caja se dimensiona con el alto/ancho de la zona cruzados. */
-  document.querySelectorAll('.zonein[data-rot]').forEach(el=>{const p=el.parentElement;if(!p)return;el.style.width=p.clientHeight+'px';el.style.height=p.clientWidth+'px'});
   const q=$('#qr');
   if(q){const l=link();
     if(window.QRCode){new QRCode(q,{text:l,width:220,height:220,correctLevel:QRCode.CorrectLevel.L})}
@@ -2297,7 +2206,7 @@ const ACT={
   dadomodo:v=>elegirModoDado(v),
   elegirprimero:v=>elegirPrimero(v),
   jugar:()=>jugar(false),
-  forzarjugar:()=>{if(!S.primero){toast('Primero termina el sorteo de dados o elige quién empieza con «👑 Empieza» en un jugador');return}
+  forzarjugar:()=>{if(!S.primero){toast(esExpres()?'Primero terminad el sorteo de dados: tiene que salir quién empieza':'Primero termina el sorteo de dados o elige quién empieza con «👑 Empieza» en un jugador');return}
     const faltan=order(S).filter(i=>!S.j[i].listo).map(i=>name(i));
     const msg='¿Forzar el inicio?'+(faltan.length?' Aún no están listos: '+faltan.join(', ')+'.':'');
     if(confirm(msg))jugar(true)},
@@ -2645,11 +2554,6 @@ document.addEventListener('click',e=>{
     if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0'].includes(el.dataset.v))return;
     ACT[el.dataset.a]?.(el.dataset.v);
   }
-  /* Toque en el cuerpo de una zona de la mesa Exprés (fuera de sus
-     botones): objetivo de ataque si hay atacante elegido; si no, su
-     panel de contadores. */
-  const zt=e.target.closest&&e.target.closest('[data-ztap]');
-  if(zt&&!e.target.closest('button')&&!e.target.closest('select')&&!e.target.closest('input')&&!e.target.closest('textarea'))zoneTap(zt.dataset.ztap);
 });
 let hold=null,drag=false;
 function stopHold(tap){if(!hold)return;clearTimeout(hold.t);clearInterval(hold.i);if(tap&&!hold.long)bump(pid,'vida',hold.d);hold=null}
@@ -2673,40 +2577,7 @@ function endDrag(e,ok){if(!drag)return;drag=false;$('#ghost').style.display='non
 document.addEventListener('pointermove',move);
 document.addEventListener('pointerup',e=>{stopHold(true);endDrag(e,true)});
 document.addEventListener('pointercancel',e=>{stopHold(false);endDrag(e,false)});
-/* Gestos de las zonas de la mesa Exprés: mantener −/+ cambia de 5 en 5
-   (toque corto, de 1 en 1) sobre ESE jugador, y el botón ⚔️ de una zona
-   se arrastra hasta la zona rival (o el centro) para atacar con daño de
-   comandante; un toque corto en ⚔️ elige atacante y luego se toca la
-   zona objetivo. Son independientes de los gestos de la baldosa propia
-   (data-hold/#drag), que siguen como estaban. */
-let zhold=null,zdragZ=null;
-document.addEventListener('pointerdown',e=>{
-  const h=e.target.closest&&e.target.closest('[data-zhold]');
-  if(h&&S&&S.fase==='juego'){e.preventDefault();const[t,d]=h.dataset.zhold.split('|');zhold={t,d:+d,long:false,tm:null,iv:null};
-    zhold.tm=setTimeout(()=>{if(!zhold)return;zhold.long=true;bump(zhold.t,'vida',zhold.d*5);zhold.iv=setInterval(()=>{if(zhold)bump(zhold.t,'vida',zhold.d*5)},600)},450)}
-  const dr=e.target.closest&&e.target.closest('[data-zdrag]');
-  if(dr&&S&&S.fase==='juego'&&!why(S.j[dr.dataset.zdrag])){e.preventDefault();zdragZ={src:dr.dataset.zdrag,x:e.clientX,y:e.clientY,moved:false};
-    const g=$('#ghost');g.innerHTML='⚔️';g.style.display='block';g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}
-});
-document.addEventListener('pointermove',e=>{
-  if(!zdragZ)return;const g=$('#ghost');g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
-  if(Math.abs(e.clientX-zdragZ.x)+Math.abs(e.clientY-zdragZ.y)>14)zdragZ.moved=true;
-  document.querySelectorAll('.zover').forEach(x=>x.classList.remove('zover'));
-  const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-zdrop]');
-  if(t&&t.dataset.zdrop!==zdragZ.src)t.classList.add('zover');
-});
-function endZone(e,ok){
-  if(zhold){clearTimeout(zhold.tm);clearInterval(zhold.iv);if(ok&&!zhold.long)bump(zhold.t,'vida',zhold.d);zhold=null}
-  if(zdragZ){const z=zdragZ;zdragZ=null;$('#ghost').style.display='none';document.querySelectorAll('.zover').forEach(x=>x.classList.remove('zover'));
-    if(ok){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-zdrop]');
-      if(t&&t.dataset.zdrop&&t.dataset.zdrop!==z.src){atacanteExpr=null;setFocus(z.src);openAttack(t.dataset.zdrop)}
-      else if(!z.moved){atacanteExpr=atacanteExpr===z.src?null:z.src;render()}
-    }
-  }
-}
-document.addEventListener('pointerup',e=>endZone(e,true));
-document.addEventListener('pointercancel',e=>endZone(e,false));
-window.addEventListener('resize',()=>{if(S&&esExpres())render()});
+
 document.addEventListener('contextmenu',e=>e.preventDefault());
 setInterval(()=>{
   if(!S||S.fase!=='juego')return;
