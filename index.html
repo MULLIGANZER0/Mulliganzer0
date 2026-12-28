@@ -1392,7 +1392,6 @@ function tags(p,i){
   const t=[];
   if(respTop(S)===i)t.push('✋ Respondiendo');else if(pilaResp(S).includes(i))t.push('✋ En la pila');
   if(p.extras)t.push('➕ Extra ×'+p.extras);
-  if(p.mull)t.push('🃏 Mulligan ×'+p.mull);
   if(S.monarca===i)t.push('👑');if(S.inic===i)t.push('🗡️ Inic.');if(p.bend)t.push('🏙️ Bendición');
   if(p.veneno)t.push('☠️'+p.veneno);if(p.energia)t.push('⚡'+p.energia);if(p.exp)t.push('⭐'+p.exp);
   if(p.rad)t.push('☢️ Rad '+p.rad);if(p.velocidad)t.push('🏎️ Vel. '+p.velocidad+(p.velocidad>=4?' ¡Máx!':''));if(p.tesoros)t.push('🪙 Tesoros '+p.tesoros);
@@ -1536,7 +1535,7 @@ function game(){
   <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}
   <button data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button data-a="roulette">🎯 Ruleta</button><button data-a="undomine">↶ Deshacer</button></div>
   <div class="row" style="margin-top:10px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${me.extras?' ('+me.extras+' en cola)':''}</button>${me.extras?`<button data-a="extra" data-v="${esc(pid)}|-1">Quitar uno</button>`:''}</div>
-  <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button><span class="badge">🃏 Mulligans: ${me.mull||0}</span><button data-a="mull" data-v="${esc(pid)}|-1" ${me.mull?'':'disabled'}>−</button><button data-a="mull" data-v="${esc(pid)}|1">＋ Mulligan</button></div>
+  <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button></div>
   <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
   ${order(S).some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${order(S).filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
   <button style="width:100%;margin-top:10px" data-a="reiniciar">🔄 Reiniciar · contadores a cero y a los mulligans</button>
@@ -1556,7 +1555,7 @@ function sheetHTML(){
   const k=sheet.k,t=sheet.t,p=t&&S?S.j[t]:null;
   if(k==='player'&&p&&!spectator)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
     <h2>🛡️ Daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
-    ${stepper(t,'mull','🃏 Mulligans',p.mull)}${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
+    ${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
     ${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}
     <div class="row"><input class="g" id="cn" maxlength="14" placeholder="Nuevo contador" style="width:auto"><button data-a="custom">Añadir</button></div>
