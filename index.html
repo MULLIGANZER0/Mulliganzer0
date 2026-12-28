@@ -790,7 +790,11 @@ function play(tipo,ops,info={},merge){
     if(merge){
       const last=Object.keys(s.log).sort().pop(),e=last&&s.log[last];
       if(e&&!e.undone&&e.merge===merge&&e.por===pid&&store.now()-e.t<2500){
-        e.ops[0].d+=ops[0].d;e.n=e.ops[0].d;e.t=store.now();done=true;
+        /* Se acumulan TODAS las operaciones de la jugada, emparejadas por
+           ruta (el daño de comandante lleva dos: dmg y vida). Sumar solo
+           la primera dejaba la vida sin revertir al deshacer. */
+        for(const o of ops){if(!('d' in o))continue;const t=e.ops.find(x=>x.p===o.p&&'d' in x);if(t)t.d+=o.d;else e.ops.push({p:o.p,d:o.d})}
+        e.n=e.ops[0].d;e.t=store.now();done=true;
       }
     }
     if(!done)addLog(s,Object.assign({tipo,ops,merge:merge||''},info));
@@ -1250,6 +1254,7 @@ function effects(){
   wasDead=dead;
   if(S.fase==='fin'){recordStats();syncVotosStats();if(!wasFin&&!first){SND.victoria();sheet={k:'fin'};}}
   if(S.fase==='juego'&&sheet?.k==='fin')sheet=null;
+  if(wasFin&&S.fase==='juego')unrecordStats();
   wasFin=S.fase==='fin';
 }
 function roulette(e){
@@ -1456,6 +1461,27 @@ function recordStats(){
   if(elim.some(x=>x.cmd))dar('cmd21');
   const porTurno={};for(const x of elim)porTurno[x.turno]=(porTurno[x.turno]||0)+1;
   if(Object.values(porTurno).some(n=>n>=2))dar('doble');
+  saveStats();
+}
+/* Si se deshace el golpe final, la partida se reabre (fin → juego):
+   el registro de estadísticas de ESA partida se retira, para que al
+   terminar de nuevo se guarde el ganador real y no el primero. Los
+   logros ya desbloqueados se quedan. */
+function unrecordStats(){
+  if(spectator||!S||!pid||!S.j[pid]||!S.inicio||esInvitados()||esCentral())return;
+  const key='mz_rec_'+code+'_'+S.inicio;if(!ls.get(key))return;
+  try{localStorage.removeItem(key)}catch(e){}
+  const hist=Array.isArray(stats.historial)?stats.historial:[];
+  const ix=hist.findIndex(x=>x.inicio===S.inicio);if(ix<0)return;
+  const h=hist[ix];hist.splice(ix,1);
+  const gane=!!h.gane,cmd=h.miCmd||'Sin comandante';
+  stats.partidas=Math.max(0,(stats.partidas||0)-1);if(gane)stats.victorias=Math.max(0,(stats.victorias||0)-1);
+  const pc=stats.porComandante&&stats.porComandante[fbKey(cmd)];
+  if(pc){pc.partidas=Math.max(0,pc.partidas-1);if(gane)pc.victorias=Math.max(0,pc.victorias-1);if(!pc.partidas)delete stats.porComandante[fbKey(cmd)]}
+  const me=S.j[pid],mk=fbKey(me.mazo?.id||me.mazo?.nombre||cmd),pm=stats.porMazo&&stats.porMazo[mk];
+  if(pm){pm.partidas=Math.max(0,pm.partidas-1);if(gane)pm.victorias=Math.max(0,pm.victorias-1);
+    for(const i of order(S)){if(i===pid)continue;const rc=S.j[i].mazo?.cmd;if(!rc)continue;
+      const v=pm.vs&&pm.vs[fbKey(rc)];if(v){v.partidas=Math.max(0,v.partidas-1);if(gane)v.victorias=Math.max(0,v.victorias-1)}}}
   saveStats();
 }
 /* Los votos llegan después de registrar la partida: se vuelcan al historial
