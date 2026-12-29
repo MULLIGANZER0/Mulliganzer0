@@ -514,6 +514,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--oro);box-shadow:inset
 .golpe{position:fixed;z-index:131;pointer-events:none;display:grid;place-items:center;font-size:72px;font-weight:900;color:#ff5a4a;text-shadow:0 0 6px #000,0 4px 20px #000;animation:golpe .9s ease-out forwards}
 @keyframes golpe{0%{transform:scale(2.6);opacity:0}20%{transform:scale(1);opacity:1}75%{opacity:1}100%{opacity:0}}
 .trozo{position:fixed;z-index:124;pointer-events:none;border-radius:20px}
+.shero{display:flex;gap:16px;align-items:center;margin:10px 0}
+.anillo{width:112px;height:112px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#171230 76%,transparent 78%),conic-gradient(#e8c468 calc(var(--p)*1%),#ffffff1f 0)}
+.anillo b{font-size:28px}
+.sgr{font-size:24px;font-weight:900}
+.puntos{display:flex;gap:5px;margin-bottom:10px}
+.puntos span{flex:1;max-width:30px;text-align:center;border-radius:8px;padding:5px 0;font-weight:900;font-size:13px}
+.puntos .g{background:#16a34a}.puntos .p{background:#7f1d1d}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.sc{background:#ffffff14;border-radius:14px;padding:10px;text-align:center}
+.sc b{display:block;font-size:22px;overflow:hidden;text-overflow:ellipsis}
+.sc span{font-size:12.5px;opacity:.85}
+.sb{margin:10px 0}
+.sbt{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.sbf{height:10px;border-radius:6px;background:#ffffff1f;overflow:hidden;margin-top:4px}
+.sbf i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#e8c468)}
 details.mas{margin-top:10px}
 details.mas>summary{list-style:none;text-align:center;font-weight:800;padding:13px;border-radius:14px;border:1px solid #ffffff2e;cursor:pointer}
 details.mas>summary::-webkit-details-marker{display:none}
@@ -699,7 +714,7 @@ function norm(s){
   if(s.inic&&!s.j[s.inic])delete s.inic;
   for(const k of['inicio','fin','desde','turnoDesde','creada'])if(s[k]!==undefined)s[k]=num(s[k])||0;
   /* Historial acotado: como mucho 250 entradas y 60 cambios por entrada. */
-  {const ks=Object.keys(s.log).sort();for(const k of ks.slice(0,-250))delete s.log[k];
+  {const ks=Object.keys(s.log).sort();for(const k of ks.slice(0,-250)){s.res=sumaRes(s,s.res||{},s.log[k]);delete s.log[k]}
    for(const e of Object.values(s.log)){if(!e||typeof e!=='object')continue;
      if(Array.isArray(e.ops)&&e.ops.length>60)e.ops=e.ops.slice(0,60);
      for(const o of e.ops||[])if(o&&typeof o==='object'&&'d'in o)o.d=clampN(o.d,-99999,99999,0);
@@ -791,17 +806,63 @@ function nextAlive(s,from){const o=order(s),k=o.indexOf(from);for(let n=1;n<=o.l
 function fix(s){
   if(s.fase==='sala'||s.fase==='mulligans')return;
   const a=alive(s);
-  if(a.length<=1){if(s.fase==='juego'){settle(s);s.fase='fin';s.fin=store.now();s.respuestas=[];delete s.respuesta}return}
+  if(a.length<=1){if(s.fase==='juego'){settle(s);cierraTurno(s);s.fase='fin';s.fin=store.now();s.respuestas=[];delete s.respuesta}return}
   if(s.fase==='fin'){s.fase='juego';s.desde=store.now();delete s.fin}
   const antesPila=pilaResp(s).join(',');
   s.respuestas=pilaResp(s).filter(i=>!why(s.j[i]));syncResp(s);
-  if(why(s.j[s.turno.pid])){settle(s);s.turno={pid:nextAlive(s,s.turno.pid),n:s.turno.n+1};s.activo=respTop(s)||s.turno.pid;s.turnoDesde=store.now()}
+  if(why(s.j[s.turno.pid])){settle(s);cierraTurno(s);s.turno={pid:nextAlive(s,s.turno.pid),n:s.turno.n+1};abreTurno(s);s.activo=respTop(s)||s.turno.pid;s.turnoDesde=store.now()}
   else if(!s.activo||why(s.j[s.activo])||antesPila!==s.respuestas.join(',')){settle(s);s.activo=respTop(s)||s.turno.pid}
+}
+/* Suma una jugada al resumen de la partida: daño, golpes, curas y eliminaciones. */
+function sumaRes(s,r,e){
+  if(!e||e.undone||!e.ops)return r;
+  const de=i=>r[i]=r[i]||{v:(s.cfg&&s.cfg.vida)||40,hecho:0,rec:0,cmd:0,golpe:0,cura:0,elim:0,ven:0,dmg:{}};
+  const muerto=x=>x.v<=0||x.ven>=10||Object.values(x.dmg||{}).some(n=>n>=21);
+  const ops=Object.values(e.ops),antes={},golpes={};
+  for(const i of Object.keys(s.j))antes[i]=muerto(de(i));
+  const fuente={};for(const o of ops){const m=o.p.match(/^j\/([^/]+)\/dmg\/(.+)$/);if(m&&s.j[m[1]]){const x=de(m[1]);x.dmg=x.dmg||{};x.dmg[m[2]]=(x.dmg[m[2]]||0)+o.d;fuente[m[1]]=m[2];if(s.j[m[2]])de(m[2]).cmd+=o.d}}
+  for(const o of ops){const m=o.p.match(/^j\/([^/]+)\/(vida|veneno)$/);if(!m||!s.j[m[1]]||typeof o.d!=='number')continue;
+    const t=m[1],x=de(t);if(m[2]==='veneno'){x.ven+=o.d;continue}
+    x.v+=o.d;const autor=fuente[t]||e.por,ataque=e.tipo==='dano'||e.tipo==='cmd';
+    if(o.d<0){x.rec-=o.d;if(autor&&autor!==t&&s.j[autor]&&ataque){de(autor).hecho-=o.d;golpes[autor+'|'+t]=(golpes[autor+'|'+t]||0)-o.d;if(!r.sangre)r.sangre=autor}}
+    else if(e.tipo==='cmd'){x.rec-=o.d;if(autor&&autor!==t&&s.j[autor])de(autor).hecho-=o.d}
+    else x.cura+=o.d}
+  for(const [k,n] of Object.entries(golpes)){const x=de(k.split('|')[0]);if(n>x.golpe)x.golpe=n}
+  const autor=Object.values(fuente)[0]||e.por;
+  for(const i of Object.keys(s.j))if(!antes[i]&&muerto(de(i))&&autor&&autor!==i&&s.j[autor])de(autor).elim++;
+  return r;
+}
+function resumenPartida(st){
+  let r=JSON.parse(JSON.stringify(st.res||{}));
+  for(const e of Object.values(st.log||{}).sort((a,b)=>a.t-b.t))r=sumaRes(st,r,e);
+  return order(st).map(i=>{const p=st.j[i],x=r[i]||{},t=p.turnos||0;
+    return{i,n:name(i),hecho:x.hecho||0,rec:x.rec||0,cmd:x.cmd||0,golpe:x.golpe||0,cura:x.cura||0,elim:x.elim||0,sangre:r.sangre===i,
+      turnos:t,medio:t?Math.round((p.tTurnos||0)/t):0,largo:p.tmax||0}});
+}
+/* Apunta cuánto reloj ha gastado el jugador en su turno (llamar tras settle). */
+function cierraTurno(s){const p=s.turno&&s.j[s.turno.pid];if(!p)return;
+  /* Sin límite de tiempo el reloj no corre: se mide lo que ha durado el turno. */
+  const d=Math.max(0,s.cfg.sintiempo?store.now()-(s.turnoDesde||store.now()):(p.usado||0)-(p.marca||0));p.turnos=(p.turnos||0)+1;p.tTurnos=(p.tTurnos||0)+d;if(d>(p.tmax||0))p.tmax=d;p.marca=p.usado||0}
+function abreTurno(s){const p=s.j[s.turno.pid];if(p)p.marca=p.usado||0}
+function premiosHTML(res){
+  const premio=(icono,titulo,k,menor,fmtv,filtro=x=>true)=>{
+    const c=res.filter(filtro);if(c.length<2)return'';
+    const v=(menor?Math.min:Math.max)(...c.map(x=>x[k]));if(!menor&&v<=0)return'';
+    const g=c.filter(x=>x[k]===v);if(g.length===c.length)return'';
+    return`<div class="sc"><span>${icono} ${titulo}</span><b>${g.map(x=>esc(x.n)).join(' y ')}</b><span>${fmtv(v)}</span></div>`};
+  const con=x=>x.turnos>0,num=u=>v=>v+' '+u,sangre=res.find(x=>x.sangre);
+  return`<h2>🎖️ Lo más destacado</h2><div class="sgrid">
+  ${premio('💥','Más daño','hecho',false,num('de daño'))}${premio('🕊️','Menos daño','hecho',true,num('de daño'))}
+  ${premio('🐌','Turnos más lentos','medio',false,v=>fmt(v)+' de media',con)}${premio('⚡','Turnos más rápidos','medio',true,v=>fmt(v)+' de media',con)}
+  ${premio('⏳','Turno más largo','largo',false,fmt)}${premio('🔨','Golpe más fuerte','golpe',false,num('de una vez'))}
+  ${premio('🛡️','Más daño de comandante','cmd',false,num('de comandante'))}${premio('🎯','Más eliminaciones','elim',false,num('eliminados'))}
+  ${premio('🧱','Más daño recibido','rec',false,num('encajados'))}${premio('💚','Más curación','cura',false,num('de vida'))}
+  ${sangre?`<div class="sc"><span>🩸 Primera sangre</span><b>${esc(sangre.n)}</b><span>pegó primero</span></div>`:''}</div>`;
 }
 function addLog(s,e){
   const id=store.now().toString(36)+uid().slice(0,4);
   s.log[id]=Object.assign({t:store.now(),turno:s.turno?s.turno.n:0,tp:s.turno?s.turno.pid:''},e);if(!s.log[id].por)s.log[id].por=pid||'';
-  const k=Object.keys(s.log).sort();while(k.length>250)delete s.log[k.shift()];
+  const k=Object.keys(s.log).sort();while(k.length>250){const v=k.shift();s.res=sumaRes(s,s.res||{},s.log[v]);delete s.log[v]}
 }
 function applyOps(s,ops,sign){
   for(const o of ops){
@@ -891,7 +952,7 @@ function attackOne(t,src,n){
    aquí con los mulligans a cero; desde aquí se puede volver a la sala
    sin perder jugadores. */
 function prepararMulligans(s,resetMull){
-  s.fase='mulligans';s.log={};delete s.turno;delete s.activo;delete s.pausa;delete s.fin;
+  s.fase='mulligans';s.log={};delete s.res;delete s.turno;delete s.activo;delete s.pausa;delete s.fin;
   delete s.monarca;delete s.inic;delete s.dia;s.respuestas=[];delete s.respuesta;delete s.reaccion;
   s.votos={mvp:{},villano:{}};
   if(resetMull){delete s.primero;delete s.sorteo}
@@ -966,7 +1027,8 @@ function jugar(forzar){if(spectator||!S||S.fase!=='mulligans')return;
     if(!forzar&&(!todos||!s.primero||!s.j[s.primero]))return false;
     if(!s.primero||!s.j[s.primero])return false;
     const first=s.primero;
-    for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.sintiempo?0:s.cfg.min*60000;p.usado=0;p.extras=0;p.listo=false}
+    for(const p of Object.values(s.j)){p.vida=s.cfg.vida;p.ms=s.cfg.sintiempo?0:s.cfg.min*60000;p.usado=0;p.extras=0;p.listo=false;p.turnos=0;p.tTurnos=0;p.tmax=0;p.marca=0}
+    delete s.res;s.abre=first;
     s.respuestas=[];delete s.respuesta;delete s.reaccion;s.votos={mvp:{},villano:{}};
     s.fase='juego';s.turno={pid:first,n:1};s.activo=first;s.desde=store.now();s.inicio=store.now();s.turnoDesde=s.inicio;s.log={};
     delete s.primero;delete s.sorteo;
@@ -990,7 +1052,8 @@ function pass(){const n=S.turno.n,old=S.turno.pid;
   for(const p of Object.values(s.j)){p.mana={};p.storm=0}
   const extra=(s.j[old].extras||0)>0&&!why(s.j[old]);
   if(extra)s.j[old].extras--;
-  s.turno={pid:extra?old:nextAlive(s,old),n:n+1};s.activo=s.turno.pid;s.turnoDesde=store.now();
+  cierraTurno(s);
+  s.turno={pid:extra?old:nextAlive(s,old),n:n+1};abreTurno(s);s.activo=s.turno.pid;s.turnoDesde=store.now();
   addLog(s,{tipo:'turno',a:s.turno.pid,por:old,extra:!!extra});
 });if(esCentral())setFocus(next);return r}
 function turnoExtra(t,d){if(spectator||!S||S.fase!=='juego'||!S.j[t])return;return store.tx(s=>{
@@ -1561,7 +1624,11 @@ function recordStats(){
   e.partidas++;if(gane)e.victorias++;
   // historial del grupo
   stats.historial=Array.isArray(stats.historial)?stats.historial:[];
-  stats.historial.unshift({inicio:S.inicio,fecha:S.fin||Date.now(),ganador:w?S.j[w].n:'Empate',gane,miCmd:cmd,turnos:S.turno.n,mvp:liderVotos(S,'mvp').map(i=>S.j[i].n),villano:liderVotos(S,'villano').map(i=>S.j[i].n),duracion:Math.round(((S.fin||Date.now())-S.inicio)/1000),
+  let hecho=0,recibido=0;
+  for(const x of Object.values(S.log||{})){if(x.undone)continue;for(const o of Object.values(x.ops||{})){const m=o.p.match(/^j\/([^/]+)\/vida$/);if(!m||!(o.d<0))continue;
+    if(m[1]===pid){if(x.por!==pid)recibido-=o.d}else if(x.por===pid)hecho-=o.d}}
+  const mio=resumenPartida(S).find(x=>x.i===pid);hecho=mio.hecho;recibido=mio.rec;
+  stats.historial.unshift({yo:me.n,hecho,recibido,elim:mio.elim,golpe:mio.golpe,cura:mio.cura,cmdHecho:mio.cmd,sangre:mio.sangre,medio:mio.turnos?mio.medio:null,largo:mio.largo,mesa:order(S).length,empece:S.abre?S.abre===pid:null,inicio:S.inicio,fecha:S.fin||Date.now(),ganador:w?S.j[w].n:'Empate',gane,miCmd:cmd,turnos:S.turno.n,mvp:liderVotos(S,'mvp').map(i=>S.j[i].n),villano:liderVotos(S,'villano').map(i=>S.j[i].n),duracion:Math.round(((S.fin||Date.now())-S.inicio)/1000),
     jugadores:order(S).map(i=>({n:S.j[i].n,cmd:S.j[i].mazo?.cmd||''}))});
   stats.historial=stats.historial.slice(0,50);
   // estadísticas por mazo y contra comandantes rivales
@@ -1584,6 +1651,48 @@ function recordStats(){
   const porTurno={};for(const x of elim)porTurno[x.turno]=(porTurno[x.turno]||0)+1;
   if(Object.values(porTurno).some(n=>n>=2))dar('doble');
   saveStats();
+}
+function statsHTML(){
+  const hist=Array.isArray(stats.historial)?stats.historial:[],n=stats.partidas||0,v=stats.victorias||0;
+  const pct=(a,b)=>b?Math.round(a*100/b):0;
+  const cab=`<h2>📊 Estadísticas</h2><p class="small">${user?'Guardadas en tu cuenta de Google y en este móvil.':'Guardadas en este móvil. Entra con Google para llevarlas a otros móviles.'}</p>`;
+  if(!n)return cab+'<p>Aún no hay partidas. Se apuntan solas al terminar una en la que juegues.</p>';
+  let racha=0;for(const h of hist){if(h.gane)racha++;else break}
+  let mejor=0,c=0;for(const h of hist){c=h.gane?c+1:0;mejor=Math.max(mejor,c)}
+  const yo=h=>h.yo||ls.get('nombre')||'';
+  const mesa={},riv={};
+  for(const h of hist)for(const j of h.jugadores||[]){
+    const m=mesa[j.n]=mesa[j.n]||{p:0,v:0};m.p++;if(h.ganador===j.n)m.v++;
+    if(j.n===yo(h))continue;const r=riv[j.n]=riv[j.n]||{p:0,el:0,yo:0};r.p++;if(h.ganador===j.n)r.el++;if(h.gane)r.yo++}
+  const top=(f)=>Object.entries(riv).filter(([,r])=>f(r)>0).sort((a,b)=>f(b[1])-f(a[1])||b[1].p-a[1].p)[0];
+  const nemesis=top(r=>r.el);
+  const barra=(nombre,a,b,extra='')=>`<div class="sb"><div class="sbt"><b>${esc(nombre)}</b><span>${a} de ${b} · ${pct(a,b)}%</span></div><div class="sbf"><i style="width:${pct(a,b)}%"></i></div>${extra}</div>`;
+  const media=k=>{const x=hist.filter(h=>typeof h[k]==='number');return x.length?Math.round(x.reduce((a,h)=>a+h[k],0)/x.length):null};
+  const dur=media('duracion'),tur=media('turnos'),hecho=media('hecho'),rec=media('recibido');
+  const dato=(t,val)=>val===null?'':`<div class="sc"><b>${val}</b><span>${t}</span></div>`;
+  const mazos=Object.values(stats.porMazo||{}).sort((a,b)=>b.partidas-a.partidas);
+  const contra=m=>Object.keys(m.vs||{}).length?`<div class="small">Contra: ${Object.entries(m.vs).map(([c,x])=>esc(decodeURIComponent(c))+' '+x.victorias+'/'+x.partidas).join(' · ')}</div>`:'';
+  const logros=Object.entries(LOGROS),hechos=logros.filter(([id])=>stats.logros&&stats.logros[id]).length;
+  return cab+`
+  <div class="shero"><div class="anillo" style="--p:${pct(v,n)}"><b>${pct(v,n)}%</b></div>
+    <div><div class="sgr">${v} victorias</div><div>en ${n} partidas</div><div class="small">🔥 Racha: ${racha} · Mejor: ${mejor}</div></div></div>
+  ${hist.length?`<div class="puntos" aria-label="Últimas partidas, de antigua a reciente">${hist.slice(0,10).reverse().map(h=>`<span class="${h.gane?'g':'p'}">${h.gane?'V':'D'}</span>`).join('')}</div>`:''}
+  ${nemesis?`<div class="sc" style="margin:8px 0"><span>😈 Tu némesis</span><b>${esc(nemesis[0])}</b><span>ha ganado ${nemesis[1].el} de las ${nemesis[1].p} partidas que habéis jugado juntos</span></div>`:''}
+  ${Object.keys(mesa).length?`<h2>🏆 Quién gana en tu mesa</h2>${Object.entries(mesa).sort((a,b)=>b[1].v-a[1].v||pct(b[1].v,b[1].p)-pct(a[1].v,a[1].p)).slice(0,8).map(([nm,m],i)=>barra((['🥇 ','🥈 ','🥉 '][i]||'')+nm,m.v,m.p)).join('')}<p class="small">Cuenta las últimas ${hist.length} partidas en las que has jugado.</p>`:''}
+  ${mazos.length?`<h2>🃏 Tus mazos</h2>${mazos.map(m=>barra(m.nombre,m.victorias,m.partidas,contra(m))).join('')}`:''}
+  <h2>⏱️ De media</h2><div class="sgrid">${dato('minutos por partida',dur===null?null:Math.round(dur/60))}${dato('turnos',tur)}${dato('daño que haces',hecho)}${dato('daño que recibes',rec)}</div>
+  ${(()=>{
+    const num=k=>hist.filter(h=>typeof h[k]==='number');
+    const max=k=>num(k).length?Math.max(...num(k).map(h=>h[k])):null,suma=k=>num(k).length?num(k).reduce((a,h)=>a+h[k],0):null;
+    const tm=media('medio'),sg=hist.filter(h=>typeof h.sangre==='boolean');
+    const rec=dato('golpe más fuerte',max('golpe'))+dato('turno más largo',max('largo')===null?null:fmt(max('largo')))+dato('tu turno medio',tm===null?null:fmt(tm))+dato('jugadores eliminados',suma('elim'))+dato('daño de comandante',suma('cmdHecho'))+dato('vida curada',suma('cura'))+dato('primera sangre',sg.length?pct(sg.filter(h=>h.sangre).length,sg.length)+'%':null);
+    const grupo=(titulo,lista)=>{const f=lista.map(([t,cond])=>{const x=hist.filter(cond);return x.length?barra(t,x.filter(h=>h.gane).length,x.length):''}).join('');return f?`<h2>${titulo}</h2>${f}`:''};
+    return(rec?`<h2>🔥 Tus récords</h2><div class="sgrid">${rec}</div>`:'')
+      +grupo('🎲 Victorias según quién empieza',[['Empezando tú',h=>h.empece===true],['Empezando otro',h=>h.empece===false]])
+      +grupo('👥 Victorias según la mesa',[2,3,4,5,6].map(k=>[k+' jugadores',h=>(h.mesa||(h.jugadores||[]).length)===k]));
+  })()}
+  <details class="mas"><summary>🏅 Logros (${hechos}/${logros.length})</summary>${logros.map(([id,t])=>`<div class="log" style="${stats.logros&&stats.logros[id]?'':'opacity:.4'}">${t}${stats.logros&&stats.logros[id]?' · '+new Date(stats.logros[id]).toLocaleDateString('es-ES'):''}</div>`).join('')}</details>
+  <details class="mas"><summary>🕘 Últimas partidas</summary>${hist.slice(0,15).map(h=>`<div class="log">${new Date(h.fecha).toLocaleDateString('es-ES')} · 🏆 ${esc(h.ganador)} · ${h.turnos} turnos · ${(h.jugadores||[]).map(j=>esc(j.n)+(j.cmd?' ('+esc(j.cmd)+')':'')).join(', ')}${(h.mvp||[]).length?` · ⭐ MVP: ${esc(h.mvp.join(' y '))}`:''}${(h.villano||[]).length?` · 😈 Villano: ${esc(h.villano.join(' y '))}`:''}</div>`).join('')}</details>`;
 }
 /* Si se deshace la jugada final, la victoria deja de contar. */
 function deshacerStats(){
@@ -2113,10 +2222,10 @@ function sheetHTML(){
       const lost={};for(const x of Object.values(S.log))if(x.turno===turn&&!x.undone)for(const o of x.ops||[]){const m=o.p.match(/^j\/([^/]+)\/vida$/);if(m&&o.d<0)lost[m[1]]=(lost[m[1]]||0)-o.d}
       h=`<h2>Turno ${turn} · ${esc(name(e.tp))}</h2>${Object.keys(lost).length?`<p style="font-size:13px;opacity:.75">Daño: ${Object.entries(lost).map(([i,n])=>esc(name(i))+' −'+n).join(', ')}</p>`:''}`}
       return h+`<div class="log ${e.undone?'u':''}">${esc(describe(e))}</div>`}).join('')}
-  if(k==='fin'){const w=alive(S)[0],dmg={};
-    for(const e of Object.values(S.log))if(!e.undone&&e.por&&['dano','cmd'].includes(e.tipo))for(const o of e.ops||[])if(o.p.endsWith('/vida')&&o.d<0&&!o.p.startsWith(`j/${e.por}/`))dmg[e.por]=(dmg[e.por]||0)-o.d;
-    const topDmg=order(S).slice().sort((a,b)=>(dmg[b]||0)-(dmg[a]||0))[0],slow=order(S).slice().sort((a,b)=>(S.j[b].usado||0)-(S.j[a].usado||0))[0];
-    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos<br>💥 Más daño: ${esc(name(topDmg))} (${dmg[topDmg]||0}) · 🐌 Más tiempo de reloj: ${esc(name(slow))} (${fmt(S.j[slow].usado||0)})</p>${order(S).map(i=>`<div class="log"><b>${esc(name(i))}</b> · ${dmg[i]||0} de daño hecho · ${fmt(S.j[i].usado||0)} de reloj${why(S.j[i])?' · '+why(S.j[i]):''}${S.j[i].mull?' · 🃏 '+S.j[i].mull+' mulligan'+(S.j[i].mull===1?'':'s'):''}</div>`).join('')}
+  if(k==='fin'){const w=alive(S)[0],res=resumenPartida(S);
+    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos</p>${premiosHTML(res)}
+    <h2>📋 Por jugador</h2>${res.map(x=>`<div class="log"><b>${esc(x.n)}</b> · ${x.hecho} de daño hecho · ${x.rec} recibido · ${x.turnos} turnos${x.turnos?' · '+fmt(x.medio)+' de media':''}${why(S.j[x.i])?' · '+why(S.j[x.i]):''}${S.j[x.i].mull?' · 🃏 '+S.j[x.i].mull+' mulligan':''}</div>`).join('')}
+    <p class="small">El daño hecho cuenta los ataques arrastrando, con la calculadora o de comandante; no los toques de − en la vida propia.</p>
     ${(()=>{const puedeVotar=!spectator&&!esInvitados();
       const miVoto=tipo=>esCentral()?(S.votos[tipo]||{}).central:(S.votos[tipo]||{})[pid];
       const bloque=(tipo,titulo)=>{const c=conteoVotos(S,tipo),lid=liderVotos(S,tipo),total=Object.values(c).reduce((a,b)=>a+b,0);
@@ -2161,20 +2270,7 @@ function sheetHTML(){
     <label>Bracket que marca Moxfield</label><select id="deckbracket"><option value="">No lo sé</option>${[1,2,3,4,5].map(b=>`<option value="${b}" ${String(d.bracket)===String(b)?'selected':''}>Bracket ${b}</option>`).join('')}</select>
     <p class="small">${parseList(d.list).reduce((a,c)=>a+c.n,0)} cartas en la lista.</p>`:''}
     <button class="p" style="width:100%;margin-top:10px" data-a="savedeck">Guardar y analizar bracket</button>`}
-  if(k==='stats'){const pc=Object.entries(stats.porComandante||{}).sort((a,b)=>b[1].partidas-a[1].partidas);
-    const hist=Array.isArray(stats.historial)?stats.historial:[];
-    let racha=0;for(const h of hist){if(h.gane)racha++;else break}
-    const riv={};for(const h of hist)for(const j of h.jugadores||[]){if(j.n===(ls.get('nombre')||''))continue;const r=riv[j.n]=riv[j.n]||{p:0,meGana:0,leGano:0};r.p++;if(h.ganador===j.n)r.meGana++;if(h.gane)r.leGano++}
-    const pm=Object.values(stats.porMazo||{}).sort((a,b)=>b.partidas-a.partidas);
-    return`<h2>📊 Estadísticas</h2><p class="small">${user?'Guardadas en tu cuenta de Google y en este móvil.':'Guardadas en este móvil. Entra con Google para llevarlas a otros móviles.'}</p>
-    <div class="st"><span class="g">Partidas jugadas</span><b>${stats.partidas||0}</b></div>
-    <div class="st"><span class="g">Victorias</span><b>${stats.victorias||0}</b></div>
-    <div class="st"><span class="g">Racha actual de victorias</span><b>${racha}</b></div>
-    <h2>🏅 Logros</h2>${Object.entries(LOGROS).map(([id,t])=>`<div class="log" style="${stats.logros&&stats.logros[id]?'':'opacity:.4'}">${t}${stats.logros&&stats.logros[id]?' · '+new Date(stats.logros[id]).toLocaleDateString('es-ES'):''}</div>`).join('')}
-    <h2>Por comandante</h2>${pc.length?pc.map(([c,e])=>`<div class="log"><b>${esc(decodeURIComponent(c))}</b> · ${e.victorias}/${e.partidas} victorias</div>`).join(''):'<p class="small">Aún sin partidas registradas. Se registran al terminar una partida en la que juegues.</p>'}
-    <h2>Por mazo</h2>${pm.length?pm.map(m=>`<div class="log"><b>${esc(m.nombre)}</b> · ${m.victorias}/${m.partidas} victorias${Object.keys(m.vs||{}).length?`<div class="small">Contra: ${Object.entries(m.vs).map(([c,v])=>esc(decodeURIComponent(c))+' '+v.victorias+'/'+v.partidas).join(' · ')}</div>`:''}</div>`).join(''):'<p class="small">Sin datos por mazo todavía.</p>'}
-    <h2>⚔️ Rivalidades</h2>${Object.keys(riv).length?Object.entries(riv).sort((a,b)=>b[1].p-a[1].p).map(([n,r])=>`<div class="log"><b>${esc(n)}</b> · ${r.p} partidas juntos · te ganó ${r.meGana} · ganaste tú ${r.leGano}</div>`).join(''):'<p class="small">Sin rivalidades todavía.</p>'}
-    <h2>🕘 Últimas partidas</h2>${hist.length?hist.slice(0,15).map(h=>`<div class="log">${new Date(h.fecha).toLocaleDateString('es-ES')} · 🏆 ${esc(h.ganador)} · ${h.turnos} turnos · ${(h.jugadores||[]).map(j=>esc(j.n)+(j.cmd?' ('+esc(j.cmd)+')':'')).join(', ')}${(h.mvp||[]).length?` · ⭐ MVP: ${esc(h.mvp.join(' y '))}`:''}${(h.villano||[]).length?` · 😈 Villano: ${esc(h.villano.join(' y '))}`:''}</div>`).join(''):'<p class="small">Aún no hay historial.</p>'}`}
+  if(k==='stats')return statsHTML();
   if(k==='search')return`<h2>🔎 Buscador de cartas</h2>${S&&S.fase==='juego'?'<p class="small">⏸️ Reloj en pausa mientras buscas. Al cerrar, se reanuda.</p>':''}
     <div class="row"><input class="g" id="searchq" placeholder="Nombre o texto, ej.: cyclonic rift" style="width:auto"><button class="p" data-a="dosearch">Buscar</button></div>
     ${searchMsg?`<p class="small" style="margin-top:8px">${esc(searchMsg)}</p>`:''}
