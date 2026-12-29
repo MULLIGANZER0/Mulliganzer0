@@ -346,6 +346,7 @@ html[data-tema=ahorro] #big .moneda{background:#222;border-color:#bbb;color:#fff
 
 /* ===== Rediseño: gradient mesh + glassmorphism + neumorphism + bento ===== */
 body{background:var(--fondo)}
+html,body{overflow-x:clip}
 body::before,body::after{content:"";position:fixed;inset:-22%;z-index:0;pointer-events:none;will-change:transform}
 body::before{background:
  radial-gradient(42% 34% at 18% 22%,#ff7a18cc 0%,transparent 70%),
@@ -873,6 +874,11 @@ function applyOps(s,ops,sign){
     const v=sign>0?o.to:o.from;if(v==null)delete obj[key];else obj[key]=v;
   }
 }
+/* Solo la vida puede bajar de cero: cualquier otro contador que quedara en negativo descuadraría la partida. */
+function quedaNegativo(s,ops,sign){
+  return ops.some(o=>{if(!('d'in o)||/\/vida$/.test(o.p)||sign*o.d>=0)return false;
+    let v=s;for(const q of o.p.split('/'))v=v&&v[q];return (v||0)+sign*o.d<0});
+}
 /* Una jugada = lista de cambios. Los toques seguidos se agrupan en una sola línea. */
 function play(tipo,ops,info={},merge){
   if(spectator||!ops.length)return false;
@@ -886,9 +892,10 @@ function play(tipo,ops,info={},merge){
       if(!confirm('Esto elimina a '+caen.map(i=>name(i)+' ('+why(tras.j[i])+')').join(', ')+'. ¿Seguro?'))return false;
     }
     /* Toques que no eliminan ni reviven a nadie: se envía solo lo que cambia. */
-    if(!cambia&&store.fast&&store.libre())return enviarParcial(tipo,ops,info,merge);
+    if(!cambia&&store.fast&&store.libre()&&ops.every(o=>o.d>0||/\/vida$/.test(o.p)))return enviarParcial(tipo,ops,info,merge);
   }
   return store.tx(s=>{
+    if(quedaNegativo(s,ops,1))return false;
     applyOps(s,ops,1);
     let done=false;
     if(merge){
@@ -915,7 +922,8 @@ function enviarParcial(tipo,ops,info,merge){
   return store.fast(u);
 }
 function undo(id){
-  return store.tx(s=>{const e=s.log[id];if(!e||e.undone||!e.ops)return false;applyOps(s,e.ops,-1);e.undone=true;e.t=store.now();fix(s)});
+  const x=S&&S.log[id];if(x&&x.ops&&!x.undone&&quedaNegativo(S,Object.values(x.ops),-1)){toast('Primero deshaz la corrección que hiciste después');return}
+  return store.tx(s=>{const e=s.log[id];if(!e||e.undone||!e.ops||quedaNegativo(s,Object.values(e.ops),-1))return false;applyOps(s,e.ops,-1);e.undone=true;e.t=store.now();fix(s)});
 }
 function undoMine(){
   const id=Object.keys(S.log).sort().reverse().find(k=>{const e=S.log[k];return (esCentral()||e.por===pid)&&e.ops&&!e.undone});
