@@ -12,6 +12,9 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0d17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 <title>Mulligan Zero</title>
 <style>
 :root{--oro:#e8c468;--oro2:#f6e2a8;--vio:#8b5cf6;--fondo:#0d0b16;--panel:#1b1630;--panel2:#241d42;--texto:#f7f4ff;--suave:#ddd6f5;--borde:#ffffff26;--bg1:#3a2a6e;--bg2:#1a1433;--btn1:#352b5e;--btn2:#2a2250;--campo:#211b3d;--hoja1:#241c46;--hoja2:#171230;--primtxt:#241a04}
@@ -57,7 +60,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--suave);margin:12p
 #drag{display:block;width:100%;margin-top:10px;touch-action:none;background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;font-size:17px;padding:15px}
 #ghost{position:fixed;z-index:60;pointer-events:none;font-size:46px;transform:translate(-50%,-70%);display:none}
 .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.bar button{font-size:14px;padding:12px 3px;min-height:56px}
-#sheet{position:fixed;inset:0;background:#05030cb8;backdrop-filter:blur(3px);z-index:40;display:none;align-items:flex-end}
+#sheet{position:fixed;inset:0;background:#05030cb8;backdrop-filter:blur(7px);z-index:40;display:none;align-items:flex-end}
 #sheet>div{background:linear-gradient(180deg,var(--hoja1),var(--hoja2) 30%);border-top:2px solid var(--oro);border-radius:26px 26px 0 0;width:100%;max-width:560px;margin:0 auto;max-height:90vh;overflow:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #000c}
 .sheethead{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-18px -16px 10px;padding:12px 12px 8px 16px;background:linear-gradient(180deg,var(--hoja1),var(--hoja1));border-radius:26px 26px 0 0}
 .sheettitle{flex:1;min-width:0;font-size:20px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -69,7 +72,8 @@ button.rematchbtn{width:100%;min-height:68px;padding:18px 20px;font-size:22px;fo
 #toast{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:70;max-width:540px;margin:auto}
 #toast>div{background:#fff8e6;color:#1c1503;border:1px solid var(--oro);border-radius:15px;padding:12px 14px;margin-bottom:7px;display:flex;gap:9px;align-items:center;box-shadow:0 10px 28px #000a;font-weight:700;font-size:15px}
 #toast button{background:#241a04;color:var(--oro2);padding:8px 12px;min-height:40px}#toast span{flex:1}
-#big{position:fixed;inset:0;z-index:50;background:#05030ce6;backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;font-size:42px;font-weight:800}
+#big{position:fixed;inset:0;z-index:50;background:#05030ce6;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;font-size:42px;font-weight:800;animation:bigblur .25s ease both}
+@keyframes bigblur{from{backdrop-filter:blur(0)}to{backdrop-filter:blur(6px)}}
 .log{font-size:15px;padding:7px 0;border-bottom:1px solid #ffffff1c;color:#f1edff}.log.u{text-decoration:line-through;opacity:.45}
 #qr{background:#fff;padding:14px;border-radius:16px;width:max-content;margin:10px auto;min-height:40px;color:#111;box-shadow:0 8px 24px #0008}
 .code{font-size:40px;font-weight:800;text-align:center;letter-spacing:9px;color:var(--oro2)}
@@ -469,14 +473,19 @@ html[data-tema=ahorro] #tutorial .tutbar i{background:#e8e8e8}
 #cmdart.n2 img{height:100%}
 #cmdart.n3 img:first-child{flex-basis:100%;width:100%;height:50%}
 html[data-tema=ahorro] #cmdart{display:none!important}
-#app.vin>*{animation:vin .26s ease both}
+#app.vin>*{animation:vin .2s ease both}
 #app.vin>*:nth-child(2){animation-delay:.03s}
 #app.vin>*:nth-child(3){animation-delay:.06s}
 #app.vin>*:nth-child(4){animation-delay:.09s}
 #app.vin>*:nth-child(n+5){animation-delay:.12s}
-@keyframes vin{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
-#sheet.vin{animation:sheetin .24s ease both}
+@keyframes vin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#sheet.vin{animation:sheetin .2s ease both,blurin .22s ease both}
+#sheet.vin>div{animation:sheetup .2s ease both}
 @keyframes sheetin{from{opacity:0}to{opacity:1}}
+@keyframes blurin{from{backdrop-filter:blur(0)}to{backdrop-filter:blur(7px)}}
+@keyframes sheetup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+::view-transition-old(cmdart),::view-transition-new(cmdart){animation-duration:.3s}
+@media(prefers-reduced-motion:reduce){#app.vin>*,#sheet.vin,#sheet.vin>div,#big{animation:none!important}#sheet{backdrop-filter:none}}
 button{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease,background-color .2s ease,border-color .2s ease}
 button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
@@ -537,10 +546,53 @@ details.mas>summary::-webkit-details-marker{display:none}
 .juezcard{border-left:8px solid var(--vio)}
 #sheet textarea#juezq{min-height:84px}
 .juezregla-txt{white-space:pre-wrap;word-break:break-word}
+
+/* ===== Premium v10: bordes de luz, textura, oro, brillo, skeleton, foil, iconos ===== */
+:root{--disp:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,.sheettitle,.life,.code,.amt b,.anillo b,.sgr,.stormbar .big{font-family:var(--disp)}
+/* 7 · Títulos en oro: degradado dorado que se mueve muy lento */
+h1{background:linear-gradient(120deg,var(--oro2),var(--oro) 42%,var(--vio) 68%,var(--oro) 88%,var(--oro2));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:oromov 10s ease-in-out infinite alternate}
+@keyframes oromov{from{background-position:0% 0}to{background-position:100% 0}}
+h2{background:linear-gradient(100deg,var(--oro2),var(--oro) 58%,var(--vio));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html[data-tema=ahorro] h1,html[data-tema=ahorro] h2{background:none!important;-webkit-text-fill-color:currentColor;animation:none!important}
+/* 3 · Fondo con textura: grano fino + viñeta, fijo y sin capturar toques */
+#grano{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");box-shadow:inset 0 0 190px 42px #00000073}
+html[data-tema=ahorro] #grano{display:none}
+/* 1 · Bordes de luz: anillo degradado dorado→violeta sobre el borde,
+   con el filo de luz superior que ya traen card/tile en su sombra inset */
+.card,.tile,.deck,.pod{position:relative}
+.card::before,.tile::before,.deck::before,.pod::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(155deg,#f6e2a8d9,#e8c46840 28%,#ffffff12 52%,#8b5cf659 82%,#ff2ea640);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+html[data-tema=ahorro] .card::before,html[data-tema=ahorro] .tile::before,html[data-tema=ahorro] .deck::before,html[data-tema=ahorro] .pod::before{display:none}
+/* 2 · Resplandor del turno: halo dorado más rico y resto atenuado */
+.tile.turn{box-shadow:0 0 0 2px var(--oro),0 0 34px #e8c46880,0 10px 26px #00000066,inset 0 1px 0 #ffffff2e}
+.tile{transition:box-shadow .25s ease,border-color .25s ease,filter .3s ease}
+#grid:has(.tile.turn) .tile:not(.turn):not(.dead),.expgrid:has(.tile.turn) .tile:not(.turn):not(.dead){filter:saturate(.88) brightness(.93)}
+/* 5 · Botones primarios con barrido de luz al tocar (el scale(.97)
+   en :active ya existe en el pulido premium) */
+button.p{position:relative;overflow:hidden}
+button.p::after{content:"";position:absolute;top:-10%;bottom:-10%;left:-70%;width:45%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-18deg);opacity:0;pointer-events:none}
+button.p:active::after{opacity:1;animation:barrido .5s ease}
+@keyframes barrido{from{left:-70%}to{left:130%}}
+/* 6 · Carga con brillo: siluetas skeleton con shimmer */
+.skelwrap{display:grid;gap:8px;margin-top:10px}
+.skel{height:16px;border-radius:9px;background:linear-gradient(100deg,#ffffff0f 40%,#ffffff29 50%,#ffffff0f 60%);background-size:200% 100%;animation:shimmer 1.15s linear infinite}
+.skelcarta{height:min(58vh,460px);border-radius:17px;max-width:340px;margin:0 auto;width:100%}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+html[data-tema=ahorro] .skel{background:#161616}
+/* 10 · Comandante foil: brillo holográfico que sigue dedo/ratón/giro */
+.cmdview .foilwrap{position:relative;display:block;border-radius:17px;overflow:hidden;border:2px solid var(--oro);box-shadow:0 12px 34px #000b}
+.cmdview .foilwrap img{display:block;width:100%;max-width:none;border:0;border-radius:0;box-shadow:none}
+.cmdview .foil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.9;background:radial-gradient(300px 300px at var(--fx,50%) var(--fy,42%),#ffffff4d,transparent 62%),linear-gradient(115deg,#ff5ea84d,#ffd95e38 30%,#5effc338 55%,#5e8aff4d 80%,#ff5ea84d);background-size:auto,280% 280%;background-position:0 0,var(--fx,50%) var(--fy,50%)}
+html[data-tema=ahorro] .cmdview .foil{display:none}
+@media(prefers-reduced-motion:reduce){.cmdview .foil{opacity:.35}}
+/* 9 · Iconos propios SVG (línea original, trazo dorado/violeta) */
+.ico{width:21px;height:21px;display:inline-block;vertical-align:-4px;color:var(--oro);flex:none}
+button.p .ico{color:var(--primtxt)}
+button.r .ico{color:#ffe1b0}
 </style>
 </head>
 <body>
-<div id="cmdart" aria-hidden="true"></div><div id="app"></div><div id="gira" role="alert"><span class="giraphone">📱</span><span>Gira el móvil: la Mesa Exprés se juega en horizontal</span></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
+<div id="cmdart" aria-hidden="true"></div><div id="grano" aria-hidden="true"></div><div id="app"></div><div id="gira" role="alert"><span class="giraphone">📱</span><span>Gira el móvil: la Mesa Exprés se juega en horizontal</span></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -561,6 +613,37 @@ const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 const clampN=(v,a,b,d=0)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,Math.round(n))):d};
 const imgUrl=u=>{u=String(u||'').trim();return /^https:\/\/[^\s'"()\\<>]+$/.test(u)?u:''};
 const uid=()=>Math.random().toString(36).slice(2,9);
+/* Iconos propios: arte lineal SVG original de fantasía genérica
+   (elfo, grimorio, balanza, rayo…). Nada de símbolos ni arte de
+   WotC: todo trazo propio con el mismo grosor y color de la app. */
+const ICO={
+portal:'<circle cx="12" cy="12" r="8.5"/><path d="M12 6.5a5.5 5.5 0 1 1-5.5 5.5"/><path d="M12 9.5a2.5 2.5 0 1 0 2.5 2.5"/>',
+rayo:'<path d="M13 2.5 4.5 13.5h5.5L9 21.5l8.5-11H12z"/>',
+puerta:'<path d="M5 21V5.5A2.5 2.5 0 0 1 7.5 3h7A2.5 2.5 0 0 1 17 5.5V21"/><path d="M3 21h18"/><circle cx="13.8" cy="12" r=".7" fill="currentColor" stroke="none"/>',
+salir:'<path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/><path d="M3 12h10"/><path d="M9 7.5 13.5 12 9 16.5"/>',
+ojo:'<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+grimorio:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6.2 14 8.7 12 11.2 10 8.7z"/>',
+barras:'<path d="M5 20v-6"/><path d="M11 20V5"/><path d="M17 20v-9"/><path d="M3 20h18"/>',
+lupa:'<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.7 16.7"/>',
+elfo:'<path d="M12 3.2a5 5 0 0 1 5 5v2.6a5 5 0 0 1-10 0V8.2a5 5 0 0 1 5-5z"/><path d="M7.2 6.8 3.4 4.9l1.1 4"/><path d="M16.8 6.8l3.8-1.9-1.1 4"/><path d="M4.5 20.5c1.2-3.2 4-4.8 7.5-4.8s6.3 1.6 7.5 4.8"/>',
+dado:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.15" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.15" fill="currentColor" stroke="none"/>',
+pluma:'<path d="M20 4c-6.5.5-12.5 5.5-14 13l-1.5 3.5L8 19c7.5-1.5 12.5-7.5 12-15z"/><path d="M5.5 18.5C8 13 12 8.5 17 6"/>',
+bola:'<circle cx="12" cy="9.5" r="5.8"/><path d="M9.5 14.5 7.8 20h8.4L14.5 14.5"/><path d="M5.5 20h13"/><path d="M9.8 6.8a3 3 0 0 1 2-1.3"/>',
+escudo:'<path d="M12 3l7 2.8v6.1c0 4.4-2.9 7.4-7 9.1-4.1-1.7-7-4.7-7-9.1V5.8z"/><path d="M9 11.5l2.2 2.2 4.3-4.2"/>',
+balanza:'<circle cx="12" cy="4" r="1.1"/><path d="M12 5.1V20"/><path d="M8 20.5h8"/><path d="M4.5 7.5h15"/><path d="M4.5 7.5 2.8 12.3"/><path d="M4.5 7.5l1.7 4.8"/><path d="M2.4 12.3a2.3 2.3 0 0 0 4.2 0"/><path d="M19.5 7.5l-1.7 4.8"/><path d="M19.5 7.5l1.7 4.8"/><path d="M17.4 12.3a2.3 2.3 0 0 0 4.2 0"/>',
+reloj:'<path d="M6.5 3h11"/><path d="M6.5 21h11"/><path d="M8 3c0 3.8 4 4.6 4 9s-4 5.2-4 9"/><path d="M16 3c0 3.8-4 4.6-4 9s4 5.2 4 9"/>',
+luna:'<path d="M20 13.2A8.2 8.2 0 1 1 10.8 4 6.6 6.6 0 0 0 20 13.2z"/>',
+giro:'<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20.2 3.4v4h-4"/>',
+espadas:'<path d="M4.5 4.5 13.8 13.8"/><path d="M15.1 12.1l-3 3"/><path d="M14.8 14.8l2.8 2.8"/><circle cx="18.8" cy="18.8" r="1.1"/><path d="M19.5 4.5 10.2 13.8"/><path d="M8.9 12.1l3 3"/><path d="M9.2 14.8l-2.8 2.8"/><circle cx="5.2" cy="18.8" r="1.1"/>',
+altavoz:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.5a3.6 3.6 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/>',
+campana:'<path d="M6 16v-4.8a6 6 0 0 1 12 0V16l1.6 3.2H4.4z"/><path d="M10.2 21a2 2 0 0 0 3.6 0"/>',
+pergamino:'<path d="M6 3.5h12.5V17a3.5 3.5 0 0 1-3.5 3.5H6z"/><path d="M9.5 8h6"/><path d="M9.5 11.5h6"/><path d="M9.5 15h4"/>',
+gema:'<path d="M7 3.5h10l3.5 5.5L12 20.5 3.5 9z"/><path d="M3.5 9h17"/><path d="M8.4 9 12 20.5 15.6 9"/><path d="M8.4 9 12 3.5l3.6 5.5"/>',
+compartir:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.6l6.9-3.8"/><path d="M8.3 13.4l6.9 3.8"/>'
+};
+const ico=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;
+const skelHTML=(n=3)=>`<div class="skelwrap" aria-hidden="true">${Array.from({length:n},(_,k)=>`<div class="skel" style="width:${[92,78,85][k%3]}%"></div>`).join('')}</div>`;
+
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
 const params=new URLSearchParams(location.search);
@@ -2066,7 +2149,7 @@ function juezHTML(){
   ${juez.hilo.map(turnoHTML).join('')}
   <label>Escribe tu duda (o contesta a lo que te pregunte el juez)</label>
   <textarea id="juezq" maxlength="600" placeholder="Ej.: ¿con 21 de daño de comandante pierde aunque gane vidas después?"></textarea>
-  <button class="p" style="width:100%;margin-top:10px;min-height:56px" data-a="juezpreguntar" ${juez.cargando?'disabled':''}>${juez.cargando?'⏳ El juez está pensando…':'⚖️ Preguntar al juez'}</button>
+  <button class="p" style="width:100%;margin-top:10px;min-height:56px" data-a="juezpreguntar" ${juez.cargando?'disabled':''}>${juez.cargando?'⏳ El juez está pensando…':ico('balanza')+' Preguntar al juez'}</button>${juez.cargando?skelHTML(2):''}
   <p class="small" style="margin-top:8px">⚠️ El juez puede equivocarse; comprueba la regla · IA: Gemini (${esc(JUEZ_MODELO)}) vía Firebase AI Logic · Reglas: Comprehensive Rules oficiales (reglas.txt) · Cartas: Scryfall</p>`;
 }
 
@@ -2076,7 +2159,7 @@ function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-la
 function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
-  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">🎓 Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p></div>
+  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">${ico('pergamino')} Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p></div>
   <div class="bento">
   ${sinRed&&!localMode?`<div class="warn">📴 <b>Sin conexión.</b> Puedes jugar en este móvil como teléfono central, sin internet: contadores, relojes, respondo y turnos extra funcionan en local y la partida se guarda en el móvil.</div>`:''}
   ${localGuardada()&&!code?`<div class="card"><h2>📴 Partida sin conexión guardada</h2><p class="small">Sigue en este móvil tal como la dejaste.</p><div class="row"><button class="p g" data-a="resumelocal">Continuar partida local</button><button data-a="forgetlocal">Borrarla</button></div></div>`:''}
@@ -2085,13 +2168,13 @@ function home(){
   <div class="card bhero"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist><label>Color</label>${colors()}
 <label>🎨 Tema visual</label><div class="temas">${TEMAS.map(([id,n,c])=>`<button data-a="tema" data-v="${id}" class="${tema===id?'on':''}" aria-pressed="${tema===id}"><span class="sw" style="background:${c}"></span>${n}</button>`).join('')}</div>
 </div>
-  <div class="card bw">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">👀 Entrar como espectador / pantalla central</button>`
+  <div class="card bw">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">${ico('puerta')} Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">${ico('ojo')} Entrar como espectador / pantalla central</button>`
   :`<label>¿Cómo vais a jugar?</label><div class="seg">
   <button data-a="mode" data-v="multi" class="${modoCentral?'':'on'}">📱 Cada uno<br>con su teléfono</button>
   <button data-a="mode" data-v="central" class="${modoCentral?'on':''}">🖥️ Un solo teléfono<br>central</button></div>
   <p class="small">${modoCentral?'Este móvil va al centro y controla a todos los jugadores: los añades tú en la sala, sin QR ni códigos para los demás.':'Cada jugador entra desde su móvil con el QR o el código de la mesa.'}</p>
-  <button class="p" style="width:100%" data-a="create">${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
-  <button class="p" style="width:100%;margin-top:8px" data-a="express">⚡ Mesa Exprés · un móvil, sin nombres</button>
+  <button class="p" style="width:100%" data-a="create">${ico('portal')} ${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
+  <button class="p" style="width:100%;margin-top:8px" data-a="express">${ico('rayo')} Mesa Exprés · un móvil, sin nombres</button>
   <p class="small">Lo directo: eliges 2-6 jugadores y cada uno es una posición («Jugador 1», «Jugador 2»…) con su tarjeta: su dado, sus mulligans y sus vidas. Sin cuentas, sin códigos, sin QR y sin conexión.</p>
   <button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
   <p class="small">Sin internet ni cuenta: añades a los jugadores a mano en este móvil y la partida queda guardada aquí aunque cierres la app.</p>
@@ -2103,12 +2186,12 @@ function home(){
   <div class="card"><h2>🌙 Noche de Commander</h2><p class="small">Varias mesas a la vez con una clasificación en vivo. Crea una noche, comparte su código y cada mesa que se vincule sumará sus resultados.</p>
   <div class="row"><input class="g" id="nightview" maxlength="6" placeholder="Código de noche" style="text-transform:uppercase;width:auto"><button data-a="viewnight">Ver noche</button><button class="p" data-a="createnight">Crear noche</button></div></div>
   ${inv?'<div class="card"><h2>👥 Partida de invitados</h2><p class="small">Sin mazos, sin regla cero y sin cuenta. Solo tu nombre, tu color y a jugar.</p></div>':`<div class="card"><label>Tu mazo para esta partida</label><select id="seldeck" onchange="ACT.seldeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===selDeck?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
-  <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">🃏 Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">📊 Estadísticas</button><button class="g" data-a="search">🔎 Cartas</button></div></div>`}
+  <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">${ico('grimorio')} Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">${ico('barras')} Estadísticas</button><button class="g" data-a="search">${ico('lupa')} Cartas</button></div></div>`}
   <div class="card"><h2>👥 Mi grupo</h2><p class="small">${grupo.length?grupo.map(g=>`<span class="badge" style="border-left:8px solid ${COL[g.c]}">${esc(g.n)}</span>`).join(' '):'Guarda a tus jugadores habituales con su color y añádelos de un toque en mesas centrales o de invitados, sin escribir ni escanear QR.'}</p>
-  <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">👥 ${grupo.length?'Editar mi grupo ('+grupo.length+')':'Guardar mi grupo'}</button></div>
+  <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">${ico('elfo')} ${grupo.length?'Editar mi grupo ('+grupo.length+')':'Guardar mi grupo'}</button></div>
   ${inv?'':`<div class="card bw"><h2>Cuenta de Google (opcional)</h2>
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
-  :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>`
+  :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>${skelHTML(1)}`
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
 </div>`}
@@ -2522,24 +2605,24 @@ function sheetHTML(){
     return`<h2>🛡️ Daño de comandante a ${esc(p.n)}</h2>${art?`<img src="${esc(art)}" alt="" style="width:100%;max-height:170px;object-fit:cover;object-position:top;border-radius:14px">`:''}${mz&&mz.cmd?`<p class="s">Pega ${esc(sheet.src===pid+'_b'&&mz.cmd2?mz.cmd2:mz.cmd)}</p>`:''}${me.par?`<div class="row">${[pid,pid+'_b'].map((s,n)=>`<button class="g ${sheet.src===s?'on':''}" data-a="src" data-v="${esc(s)}">Comandante ${n+1}</button>`).join('')}</div>`:''}${amountUI()}
     <button style="width:100%" class="${others?'on':''}" data-a="others">También daño normal a los demás</button>${others?`<label>Daño a cada uno de los demás</label><input id="otros" type="number" inputmode="numeric" value="${amount}">`:''}
     <button class="p" style="width:100%;margin-top:12px" data-a="doone">Atacar</button><button style="width:100%;margin-top:8px" data-a="open" data-v="${esc(t)}">Otros cambios a ${esc(p.n)}</button>`}
-  if(k==='menu')return`<h2>Menú</h2><div class="row">${['d6','d20','moneda'].map(d=>`<button class="g" data-a="dice" data-v="${d}">🎲 ${d}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><input class="g" id="dx" type="number" inputmode="numeric" min="2" max="1000" placeholder="Caras, ej.: 100" style="width:auto"><button data-a="dicex">🎲 Tirar dX</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="reminders">📌 Mis recordatorios</button><button class="g" data-a="sharecentral">📺 Pantalla central</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="search">🔎 Buscar carta</button>${esInvitados()?'':'<button class="g" data-a="sheet" data-v="rule0">🤝 Regla cero</button>'}</div>
-    <div class="row" style="margin-top:8px"><button class="p g" data-a="juez">⚖️ Juez · dudas de reglas de Magic</button></div>
+  if(k==='menu')return`<h2>Menú</h2><div class="row">${['d6','d20','moneda'].map(d=>`<button class="g" data-a="dice" data-v="${d}">${ico('dado')} ${d}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><input class="g" id="dx" type="number" inputmode="numeric" min="2" max="1000" placeholder="Caras, ej.: 100" style="width:auto"><button data-a="dicex">${ico('dado')} Tirar dX</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="reminders">${ico('pluma')} Mis recordatorios</button><button class="g" data-a="sharecentral">${ico('bola')} Pantalla central</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="search">${ico('lupa')} Buscar carta</button>${esInvitados()?'':'<button class="g" data-a="sheet" data-v="rule0">'+ico('escudo')+' Regla cero</button>'}</div>
+    <div class="row" style="margin-top:8px"><button class="p g" data-a="juez">${ico('balanza')} Juez · dudas de reglas de Magic</button></div>
     <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div>
     ${S.cfg.noche?`<div class="row" style="margin-top:8px"><button class="g" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Clasificación de la noche ${esc(S.cfg.noche)}</button></div>`:''}
-    <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">📜 Historial</button><button class="g" data-a="day">${S.dia==='dia'?'🌙 Noche':'☀️ Día'}</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">⚔️ Calculadora de combate</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">${ico('reloj')} Historial</button><button class="g" data-a="day">${ico('luna')} ${S.dia==='dia'?'Noche':'Día'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">${ico('giro')} Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">${ico('espadas')} Calculadora de combate</button></div>
     <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${mute?'🔇 Sonido apagado':'🔊 Sonido encendido'}</button><button class="g" data-a="narrador">${narrador?'🎙️ Narrador encendido':'🔇 Narrador apagado'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${ico('altavoz')} ${mute?'Sonido apagado':'Sonido encendido'}</button><button class="g" data-a="narrador">${ico('campana')} ${narrador?'Narrador encendido':'Narrador apagado'}</button></div>
     ${narradorEstiloUI()}
-    <div class="row" style="margin-top:8px"><button class="g" data-a="tutorial">🎓 Tutorial</button><button class="g ${tema==='ahorro'?'on':''}" data-a="tema" data-v="${tema==='ahorro'?'dorado':'ahorro'}">${tema==='ahorro'?'👑 Tema dorado':'⚫ Ahorro · fondo negro'}</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="share">📤 Compartir</button></div>
-    <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">🔄 Reiniciar · mesa limpia y a los mulligans</button>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="tutorial">${ico('pergamino')} Tutorial</button><button class="g ${tema==='ahorro'?'on':''}" data-a="tema" data-v="${tema==='ahorro'?'dorado':'ahorro'}">${ico('gema')} ${tema==='ahorro'?'Tema dorado':'Ahorro · fondo negro'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="share">${ico('compartir')} Compartir</button></div>
+    <button style="width:100%;margin-top:14px;min-height:60px;font-size:18px" data-a="reiniciar">${ico('giro')} Reiniciar · mesa limpia y a los mulligans</button>
     <p class="small">Reiniciar pone los contadores a cero y vuelve a los mulligans sin salir de la mesa. Nueva partida vuelve a la sala para cambiar jugadores o mazos.</p>
-    <button class="rematchbtn r" style="margin-top:8px" data-a="volversala">🔄 Nueva partida · volver a la sala</button>
-    <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">⏭️ Pasar turno por él</button>':''}<button class="g" data-a="leave">Salir</button></div>`;
+    <button class="rematchbtn r" style="margin-top:8px" data-a="volversala">${ico('puerta')} Nueva partida · volver a la sala</button>
+    <div class="row" style="margin-top:8px">${S.turno.pid!==pid?'<button class="g" data-a="force">'+ico('giro')+' Pasar turno por él</button>':''}<button class="g" data-a="leave">${ico('salir')} Salir</button></div>`;
   if(k==='reminders'){const rec=S.j[pid]?.rec||[];
     return`<h2>📌 Recordatorios de ${esc(name(pid))}</h2><p class="small">Te saldrán al empezar tu turno. Ej.: «Robo extra por Phyrexian Arena».</p>
     ${rec.length?rec.map((r,i)=>`<div class="st"><span class="g">${esc(r)}</span><button data-a="delrec" data-v="${i}">✕</button></div>`).join(''):'<p class="small">Aún no tienes recordatorios.</p>'}
@@ -2578,7 +2661,7 @@ function sheetHTML(){
     :'<p class="small">Aún no tienes mazos. Importa el primero pegando la lista de Moxfield.</p>'}
     <h2>🌉 Traer de Moxfield</h2>
     ${MOX_WORKER?`<div class="row"><input class="g" id="moxuser" placeholder="Tu usuario de Moxfield" value="${esc(ls.get('mz_moxuser')||'')}" style="width:auto"><button class="p" data-a="moxsearch" ${moxBusy?'disabled':''}>${moxBusy?'Buscando…':'Buscar mis mazos'}</button></div>
-    ${moxMsg?`<p class="small" style="margin-top:8px">${esc(moxMsg)}</p>`:''}
+    ${moxMsg?`<p class="small" style="margin-top:8px">${esc(moxMsg)}</p>`:''}${moxBusy?skelHTML(2):''}
     ${moxDecks&&moxDecks.length?moxDecks.map(d=>`<div class="deck"><b>${esc(d.name)}</b>${d.format?` <span class="badge">${esc(d.format)}</span>`:''}${d.bracket?` <span class="badge">Bracket ${esc(d.bracket)}</span>`:''}
       <div class="row" style="margin-top:6px"><button class="p g" data-a="moxpick" data-v="${esc(d.id)}" ${moxBusy?'disabled':''}>⬇️ Traer este mazo</button></div></div>`).join(''):''}`
     :'<p class="small">Esta opción aún no está activada: falta desplegar el puente gratuito de Moxfield y pegar su dirección en la app. Mientras tanto, importa pegando la lista abajo.</p>'}
@@ -2600,7 +2683,7 @@ function sheetHTML(){
   if(k==='stats')return statsHTML();
   if(k==='search')return`<h2>🔎 Buscador de cartas</h2>${S&&S.fase==='juego'?'<p class="small">⏸️ Reloj en pausa mientras buscas. Al cerrar, se reanuda.</p>':''}
     <div class="row"><input class="g" id="searchq" placeholder="Nombre o texto, ej.: cyclonic rift" style="width:auto"><button class="p" data-a="dosearch">Buscar</button></div>
-    ${searchMsg?`<p class="small" style="margin-top:8px">${esc(searchMsg)}</p>`:''}
+    ${searchMsg?`<p class="small" style="margin-top:8px">${esc(searchMsg)}</p>`:''}${searchMsg==='Buscando…'?skelHTML(3):''}
     ${searchRes.map(c=>{const f=(c.card_faces||[])[0]||c;const img=(c.image_uris||f.image_uris||{}).small||'';
       return`<div class="res">${img?`<img src="${esc(img)}" alt="">`:''}<div><b>${esc(c.name)}</b> <span class="small">${esc(c.mana_cost||f.mana_cost||'')}</span><div class="small">${esc(c.type_line||'')}</div><div class="small" style="opacity:1">${esc(c.oracle_text||f.oracle_text||'')}</div></div></div>`}).join('')}
     <p class="small">Datos e imágenes de Scryfall.</p>`;
@@ -2608,7 +2691,7 @@ function sheetHTML(){
     const cartas=[[mz.cmd,mz.carta,mz.cmdTxt,mz.cmdTipo,mz.cmdCoste],[mz.cmd2,mz.carta2,mz.cmd2Txt,mz.cmd2Tipo,mz.cmd2Coste]].filter(x=>x[0]);
     return`<h2>🃏 Comandante${cartas.length>1?'s':''} de ${esc(p.n)}</h2><div class="cmdview">${cartas.map(([nombre,carta,txt,tipo,coste])=>{
       const c=cmdCache[nombre]||{};const img=carta||c.carta||'',texto=txt||c.txt||'',tp=tipo||c.tipo||'',cs=coste||c.coste||'';
-      return`<figure>${img?`<img src="${esc(img)}" alt="${esc(nombre)}">`:`<div class="warn">${c.error?'No se pudo cargar la carta: '+esc(c.error):'Cargando carta de Scryfall…'}</div>`}
+      return`<figure>${img?`<span class="foilwrap"><img src="${esc(img)}" alt="${esc(nombre)}"><i class="foil" aria-hidden="true"></i></span>`:c.error?`<div class="warn">No se pudo cargar la carta: ${esc(c.error)}</div>`:`<div class="skel skelcarta" aria-hidden="true"></div>`}
       <figcaption><b>${esc(nombre)}</b>${cs?' <span class="small">'+esc(cs)+'</span>':''}${tp?`<div class="small">${esc(tp)}</div>`:''}${texto?`<div class="oracle">${esc(texto)}</div>`:''}</figcaption></figure>`}).join('')}</div>
     <p class="small">Datos e imágenes de Scryfall. Toca fuera o la ✕ de la esquina para cerrar.</p>`}
   if(k==='responde'){const pila=pilaResp(S),top=respTop(S);
@@ -2730,12 +2813,34 @@ function parchea(a,b){
   for(let k=x.length-1;k>=y.length;k--)x[k].remove();
 }
 function pinta(el,html){const t=document.createElement(el.nodeName);t.innerHTML=html;parchea(el,t)}
+/* Vida que cuenta: el número grande de la baldosa hace tween
+   entre el valor anterior y el nuevo en vez de saltar. Convive con
+   el renderizado parcheado: anima el .life existente sin reconstruir
+   el DOM, y si llega otro cambio a mitad de animación retoma desde
+   el valor que se está viendo. Cambios enormes (|Δ|>50) van directos. */
+const vidaTween={};
+function animVida(i,desde,hasta){
+  const t=document.querySelector(`[data-tid="${i}"]`);if(!t)return;
+  const el=t.querySelector('.life');if(!el)return;
+  const act=vidaTween[i],ini=act?act.ahora:desde;
+  if(act)cancelAnimationFrame(act.raf);
+  if(tema==='ahorro'||Math.abs(hasta-ini)>50||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){delete vidaTween[i];el.textContent=hasta;return}
+  const t0=performance.now(),dur=320,o={ahora:ini,raf:0};
+  const paso=now=>{
+    if(!el.isConnected){delete vidaTween[i];return}
+    const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
+    o.ahora=Math.round(ini+(hasta-ini)*e);el.textContent=o.ahora;
+    if(k<1)o.raf=requestAnimationFrame(paso);else{el.textContent=hasta;delete vidaTween[i]}
+  };
+  vidaTween[i]=o;o.raf=requestAnimationFrame(paso);
+}
 let vidaAntes={};
 function cifras(){
   if(!S||S.fase!=='juego'&&S.fase!=='fin'){vidaAntes={};return}
   for(const i of order(S)){
     const v=S.j[i].vida,a=vidaAntes[i];vidaAntes[i]=v;
     if(a===undefined||a===v)continue;
+    animVida(i,a,v);
     const t=document.querySelector(`[data-tid="${i}"]`);if(!t)continue;
     const r=t.getBoundingClientRect(),d=document.createElement('div');
     d.className='cifra '+(v<a?'menos':'mas-vida');d.textContent=(v>a?'+':'−')+Math.abs(v-a);
@@ -2755,10 +2860,10 @@ function render(){
   const keep={};for(const id of['nm','cd','cn','otros','deckname','decklist','searchq','cmd1','cmd2','deckbracket','seldeck','dx','recnew','moxurl','moxuser','nightcode','nightview','nightlink','addname','adddeck','podnames','combf','gruponew','juezq','juezcarta']){const el=document.getElementById(id);if(el)keep[id]=[el.value,document.activeElement===el]}
   const puerta=puertaHTML();
   document.body.classList.toggle('expres',enExpres());
-  if(exprSetup&&!S){pinta(app,exprSetupHTML());sh.style.display='none';sh.innerHTML='';lastSheetK='';renderTutorial();return}
+  if(exprSetup&&!S){pinta(app,exprSetupHTML());sh.style.display='none';sh.innerHTML='';lastSheetK='';if(lastPantalla!=='exprsetup'){lastPantalla='exprsetup';app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}renderTutorial();return}
   const htmlApp=puerta!==null?puerta:!S?home():esExpres()?(S.fase==='juego'?game():S.fase==='fin'?expressFin():expressPre()):S.fase==='sala'?lobby():S.fase==='mulligans'?relevoHTML()+mulligans():game();
   pinta(app,htmlApp);cifras();
-  const pantalla=!S?'home':S.fase;
+  const pantalla=puerta!==null?'puerta':!S?'home':S.fase;
   if(pantalla!==lastPantalla){lastPantalla=pantalla;app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin')}
   syncCmdArt();
   renderTutorial();
@@ -3114,9 +3219,21 @@ const ACT={
   leave:()=>{salirHorizontalExpres();clearSession();location.href=location.pathname},
   salir:()=>salirMesa(),
   open:v=>{sheet={k:'player',t:v};render()},
-  cmdcard:v=>{sheet={k:'cmdcard',t:v};render();const mz=S&&S.j[v]&&S.j[v].mazo;if(!mz)return;
-    if(mz.cmd&&(!mz.carta||!mz.cmdTxt))fetchCmd(mz.cmd);
-    if(mz.cmd2&&(!mz.carta2||!mz.cmd2Txt))fetchCmd(mz.cmd2)},
+  cmdcard:v=>{
+    const abrir=()=>{sheet={k:'cmdcard',t:v};render();const mz=S&&S.j[v]&&S.j[v].mazo;if(!mz)return;
+      if(mz.cmd&&(!mz.carta||!mz.cmdTxt))fetchCmd(mz.cmd);
+      if(mz.cmd2&&(!mz.carta2||!mz.cmd2Txt))fetchCmd(mz.cmd2)};
+    /* Shared element: la miniatura del comandante «viaja» a la vista
+       grande (View Transitions API). Sin soporte, con el tema Ahorro
+       o con movimiento reducido, se abre como siempre. */
+    if(typeof document.startViewTransition!=='function'||tema==='ahorro'||matchMedia('(prefers-reduced-motion: reduce)').matches){abrir();return}
+    const src=document.querySelector(`[data-tid="${v}"] .cmdav img`);
+    if(!src){abrir();return}
+    src.style.viewTransitionName='cmdart';
+    let vt;try{vt=document.startViewTransition(()=>{abrir();const dst=document.querySelector('#sheet .cmdview img');if(dst)dst.style.viewTransitionName='cmdart'})}catch(e){src.style.viewTransitionName='';abrir();return}
+    const limpia=()=>{src.style.viewTransitionName='';document.querySelectorAll('#sheet .cmdview img').forEach(im=>{im.style.viewTransitionName=''})};
+    if(vt&&vt.finished&&typeof vt.finished.finally==='function')vt.finished.finally(limpia);else setTimeout(limpia,500);
+  },
   sheet:v=>{sheet={k:v};render()},
   close:()=>closeSheet(),
   bump:v=>{const[t,f,d]=v.split('|');bump(t,f,+d)},
@@ -3439,6 +3556,24 @@ document.addEventListener('pointermove',move);
 document.addEventListener('pointerup',e=>{stopHold(true);endDrag(e,true)});
 document.addEventListener('pointercancel',e=>{stopHold(false);endDrag(e,false)});
 
+/* Foil del comandante: el brillo holográfico de la carta grande
+   sigue el dedo/ratón sobre la carta; con el giroscopio solo cuando
+   el sistema ya lo entrega sin pedir permiso (nada de diálogos). */
+document.addEventListener('pointermove',e=>{
+  const f=e.target&&e.target.closest?e.target.closest('.foilwrap'):null;if(!f)return;
+  const r=f.getBoundingClientRect();if(!r.width||!r.height)return;
+  f.style.setProperty('--fx',Math.max(0,Math.min(100,Math.round((e.clientX-r.left)/r.width*100)))+'%');
+  f.style.setProperty('--fy',Math.max(0,Math.min(100,Math.round((e.clientY-r.top)/r.height*100)))+'%');
+},{passive:true});
+if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function'){
+  window.addEventListener('deviceorientation',e=>{
+    if(e.gamma==null||e.beta==null)return;
+    document.querySelectorAll('.foilwrap').forEach(f=>{
+      f.style.setProperty('--fx',Math.max(0,Math.min(100,Math.round(50+e.gamma*1.4)))+'%');
+      f.style.setProperty('--fy',Math.max(0,Math.min(100,Math.round(50+(e.beta-45)*1.2)))+'%');
+    });
+  },{passive:true});
+}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 setInterval(()=>{
   if(!S||S.fase!=='juego')return;
