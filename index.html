@@ -320,6 +320,126 @@ html[data-tema=ahorro] .expcard.primero{outline-color:#fff}
  body.expres .expprev.c6>:nth-child(5),body.expres .expgrid:not(.expfin).c6>:nth-child(5){order:5}
  body.expres .expprev.c6>:nth-child(6),body.expres .expgrid:not(.expfin).c6>:nth-child(6){order:4}
 }
+
+/* ===== Mesa a PANTALLA COMPLETA (modos de un solo móvil: Mesa
+   Exprés y mesa central) y PANEL DESPLEGABLE por jugador =====
+   La rejilla de baldosas ocupa todo el viewport (la vista es un
+   contenedor fijo que lo cubre entero, sin márgenes de la app),
+   con huecos pequeños y uniformes y una TIRA CENTRAL fina entre
+   las dos filas: menú, deshacer, dados, pausa si hay relojes, los
+   chips de «controlas a», el estado del turno, pasar turno y
+   ¡RESPONDO!. La tira es además el «centro» al arrastrar (daño a
+   todos). La fila superior va girada 180° y la inferior se pinta
+   al revés (orden alrededor de la mesa), como en la Exprés de
+   siempre. Cada baldosa: vida gigante en el centro, mitad izquierda
+   resta y mitad derecha suma (toque ±1, mantener ±5), etiqueta con
+   el nombre en el borde interior (abre su panel), reloj en una
+   esquina y mini-tira de daño de comandante recibido. La tira
+   central GIRA para quedar frente a quien tiene el turno: su
+   contenido va envuelto en .mesain, que se rota 180° cuando el
+   jugador del turno está en la fila superior (misma regla que
+   decide las baldosas giradas, girDe). La rotación es sobre el
+   centro, así que el hub «Daño» queda siempre en el punto medio
+   exacto, y la cáscara .mesastrip (que no gira) sigue siendo el
+   destino de soltar «a todos». La transición de .35s la apagan
+   solas las guardas globales de Ahorro y reduced-motion. */
+.mesaFS{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--fondo);padding:6px}
+.mesarow{display:grid;gap:7px;flex:1 1 0;min-height:0}
+.mesastrip{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:#0a0618f2;border:1px solid #ffffff2b;border-radius:14px;padding:4px 6px;margin:6px 0;min-height:48px;box-shadow:0 6px 18px #0009}
+.mesastrip.over{outline:4px solid #fff}
+.mesain{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;transition:transform .35s ease}
+.mesain.gir{transform:rotate(180deg)}
+.mesain>button{min-height:40px;padding:6px 9px;font-size:15px;flex:none}
+.mesastrip .expgfocus{display:flex;gap:4px;flex:none}
+.mesastrip .fchip{min-height:40px;padding:6px 8px;font-size:13px;font-weight:800;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mesastrip .mturno{flex:1 1 auto;min-width:0;text-align:center;font-size:13.5px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mesastrip .mturno b{color:#fff;font-size:14.5px}
+.mesastrip .respb{font-size:14px;letter-spacing:.2px}
+.mesaFS .slowbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:8;margin:0;white-space:nowrap;max-width:94vw}
+/* Baldosa de pantalla completa */
+.tile.tfs{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:0;padding:8px;overflow:hidden;border-radius:18px}
+.mesaFS .tile.gir{transform:rotate(180deg)}
+.mesaFS .tile.gir.over{transform:rotate(180deg) scale(1.04)}
+.tile.tfs .tz{position:absolute;top:0;bottom:0;width:50%;z-index:2;background:none;border:none;box-shadow:none;border-radius:0;color:#ffffffd9;font-size:36px;font-weight:900;display:flex;align-items:center;padding:0 16px;text-shadow:0 2px 8px #000c}
+.tile.tfs .tz.m{left:0;justify-content:flex-start}
+.tile.tfs .tz.p{right:0;justify-content:flex-end}
+.tile.tfs .tz:active{transform:none;filter:brightness(1.7)}
+.tile.tfs .tfs-main{position:relative;z-index:3;pointer-events:none;text-align:center;max-width:80%}
+.tile.tfs .tfs-main .cmdav{pointer-events:auto;margin:0 auto}
+.tile.tfs .life{font-size:clamp(46px,15dvh,92px)}
+.tile.tfs .tags{margin-top:2px;min-height:0}
+.tile.tfs .tags span{font-size:11px;padding:0 5px}
+.tile.tfs .clk{position:absolute;top:7px;right:8px;z-index:3;font-size:13px;padding:1px 8px;pointer-events:none}
+.tile.tfs .tfs-name{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:6px;max-width:74%;min-height:34px;padding:4px 11px;border-radius:999px;background:#000a;border:1px solid #ffffff38;color:#fff;box-shadow:0 3px 10px #0007}
+.tile.tfs .tfs-name:active{transform:translateX(-50%) scale(.97)}
+.tile.tfs .tfs-name .chip{width:11px;height:11px;border-radius:4px;flex:none}
+.tile.tfs .tfs-nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.tfs .tfs-cmd{font-size:11.5px;font-weight:600;color:var(--oro2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.tfs .tfs-dmg{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:4px;max-width:86%;flex-wrap:wrap;justify-content:center;pointer-events:none}
+.dpill{background:#000b;border:1px solid var(--pc,#888);border-left:7px solid var(--pc,#888);border-radius:8px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dpill.peligro{border-color:#f59e0b;border-left-color:#f59e0b;color:#fde68a}
+.dpill.mortal{border-color:#ef4444;border-left-color:#ef4444;color:#fca5a5;background:#7f1d1dcc}
+.dpill.top{box-shadow:0 0 0 2px var(--oro),0 0 12px #e8c46866}
+.dmgpills{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.tile .dmgpills{margin-top:4px}
+.cmdmatrix{overflow-x:auto;margin:6px 0}
+.cmdmatrix table{border-collapse:collapse;margin:0 auto;font-size:14px}
+.cmdmatrix th,.cmdmatrix td{border:1px solid #ffffff2a;padding:5px 9px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmdmatrix th{background:#0007;font-weight:800}
+.cmdmatrix td.yo{opacity:.35}
+.cmdmatrix td.mx15{color:#fbbf24;font-weight:900}
+.cmdmatrix td.mx21{color:#f87171;font-weight:900}
+.tile.tfs #drag{position:absolute;right:8px;bottom:7px;z-index:4;width:46px;height:46px;min-height:46px;margin:0;padding:0;border-radius:50%;font-size:19px;display:flex;align-items:center;justify-content:center}
+@media (max-width:780px){
+ .mesastrip .mturno{display:none}
+ .mesastrip .fchip{max-width:62px}
+ .tile.tfs .life{font-size:clamp(42px,14dvh,72px)}
+}
+/* Panel desplegable del jugador: sustituye a la hoja de jugador en
+   los modos de un solo móvil. Se abre sobre la mesa oscurecida con
+   blur y GIRADO hacia el jugador dueño de la baldosa (si su baldosa
+   va girada 180°, el panel también). Pestañas: la matriz de daño de
+   comandante y sus contadores. */
+#panelj{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:10px;background:#05030cb8;backdrop-filter:blur(7px)}
+#panelj.on{display:flex}
+.pj{background:linear-gradient(180deg,var(--hoja1),var(--hoja2) 30%);border:2px solid var(--oro);border-radius:22px;width:min(700px,96vw);max-height:95dvh;overflow:auto;padding:14px 14px 16px;box-shadow:0 18px 50px #000d}
+.pj.gir{transform:rotate(180deg)}
+.mesastrip .mside{display:flex;align-items:center;gap:5px;flex:1 1 0;min-width:0}
+.mesastrip .mside.r{justify-content:flex-end}
+.mesastrip .mturno{text-align:left}
+.mesahub{flex:none;display:flex;align-items:center;gap:5px;min-height:42px;padding:6px 12px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;border:1px solid #ffffff55;font-weight:900;font-size:14px;box-shadow:0 4px 14px #0008}
+.mesahub .ico{width:20px;height:20px;color:#fff;vertical-align:0}
+.pjmatriz{width:min(760px,97vw);padding:12px 14px}
+.pjmatriz .small{font-size:12px;margin:2px 0 6px}
+.cmdmatrix.big table{font-size:14px}
+.cmdmatrix.big th,.cmdmatrix.big td{padding:2px}
+.cmdmatrix .mxcell{width:100%;min-width:44px;min-height:32px;padding:2px 4px;font-size:17px;font-weight:900;border-radius:9px;background:#ffffff10;border:1px solid #ffffff22;box-shadow:none;color:var(--tx);font-variant-numeric:tabular-nums}
+.cmdmatrix .mxcell.peligro{border-color:#f59e0b;color:#fde68a}
+.cmdmatrix .mxcell.mortal{border-color:#ef4444;color:#fca5a5;background:#7f1d1d55}
+.cmdmatrix .mxcell.cero{opacity:.4;font-weight:700}
+@media (max-height:380px){.cmdmatrix .mxcell{min-height:27px;font-size:15px}.cmdmatrix.big th,.cmdmatrix.big td{padding:1px 2px}.pjmatriz{padding:9px 12px}.pjmatriz .small{font-size:11px;margin:0 0 4px}}
+@media (max-width:820px){.mesahub .hublab{display:none}.mesahub{padding:6px 9px}}
+.pjhead{display:flex;align-items:center;gap:9px}
+.pjhead .chip{width:13px;height:13px;border-radius:4px;flex:none}
+.pjtitle{flex:1;min-width:0;font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pjtabs{display:flex;gap:8px;margin:11px 0 4px}
+.pjtabs button{flex:1;min-height:48px}
+.pjtabs button.on{outline:3px solid var(--oro);outline-offset:1px}
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:8px;margin-top:8px}
+.cmdcell{background:#0007;border:1px solid #ffffff2e;border-radius:14px;padding:8px 6px;text-align:center}
+.cmdcell .cn{font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;gap:5px}
+.cmdcell .cn .chip{width:10px;height:10px;border-radius:3px;flex:none}
+.cmdcell .cv{font-size:37px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.cmdcell .crow{display:flex;gap:6px;justify-content:center;align-items:center;min-height:46px}
+.cmdcell .crow button{width:46px;height:46px;min-height:46px;padding:0;font-size:22px}
+.cmdcell.yo{opacity:.6;border-style:dashed}
+.cmdcell.peligro{border-color:#f59e0b}
+.cmdcell.mortal{border-color:#ef4444;background:#7f1d1d55}
+.pj .stgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:600px){.pj .stgrid{grid-template-columns:1fr}}
+html[data-tema=ahorro] .pj{background:#000;border-color:#555}
+html[data-tema=ahorro] #panelj{backdrop-filter:none}
+html[data-tema=ahorro] .mesaFS{background:#000}
 /* Horizontal en pantallas estrechas (740×360): la previa de 3
    columnas necesita todo más pequeño para no desbordar. */
 @media (orientation:landscape) and (max-height:560px) and (max-width:780px){
@@ -592,7 +712,7 @@ button.r .ico{color:#ffe1b0}
 </style>
 </head>
 <body>
-<div id="cmdart" aria-hidden="true"></div><div id="grano" aria-hidden="true"></div><div id="app"></div><div id="gira" role="alert"><span class="giraphone">📱</span><span>Gira el móvil: la Mesa Exprés se juega en horizontal</span></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
+<div id="cmdart" aria-hidden="true"></div><div id="grano" aria-hidden="true"></div><div id="app"></div><div id="gira" role="alert"><span class="giraphone">📱</span><span>Gira el móvil: la Mesa Exprés se juega en horizontal</span></div><div id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial de Mulligan Zero"></div><div id="sheet"></div><div id="panelj"></div><div id="big"></div><div id="toast"></div><div id="respbar"></div><div id="reaccion"></div><div id="ghost">⚔️</div>
 <script>
 'use strict';
 /* Puente Moxfield (Cloudflare Worker). Pega aquí la URL del worker
@@ -639,6 +759,12 @@ altavoz:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.5a3.6 3.6
 campana:'<path d="M6 16v-4.8a6 6 0 0 1 12 0V16l1.6 3.2H4.4z"/><path d="M10.2 21a2 2 0 0 0 3.6 0"/>',
 pergamino:'<path d="M6 3.5h12.5V17a3.5 3.5 0 0 1-3.5 3.5H6z"/><path d="M9.5 8h6"/><path d="M9.5 11.5h6"/><path d="M9.5 15h4"/>',
 gema:'<path d="M7 3.5h10l3.5 5.5L12 20.5 3.5 9z"/><path d="M3.5 9h17"/><path d="M8.4 9 12 20.5 15.6 9"/><path d="M8.4 9 12 3.5l3.6 5.5"/>',
+corona:'<path d="M4 20h16"/><path d="M3.5 8.5 8 12l4-6.5L16 12l4.5-3.5L19.3 17H4.7z"/>',
+anillo:'<path d="M12 2.8 15 6.4 12 9.2 9 6.4z"/><circle cx="12" cy="14.8" r="5.2"/>',
+estrella:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+castillo:'<path d="M4 21h16"/><path d="M6 21V9h2.5V6H11v3h2V6h2.5v3H18v12"/><path d="M10.2 21v-3.5a1.8 1.8 0 0 1 3.6 0V21"/>',
+veneno:'<path d="M12 3.5a7 7 0 0 1 7 7c0 2.8-1.6 4.4-3 5.3V19a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19v-3.2C6.6 14.9 5 13.3 5 10.5a7 7 0 0 1 7-7z"/><circle cx="9.2" cy="10.8" r=".7" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.8" r=".7" fill="currentColor" stroke="none"/><path d="M10 20.5v-3M14 20.5v-3"/>',
+nube:'<path d="M6.5 19a4.2 4.2 0 0 1-.4-8.4 6 6 0 0 1 11.5 1.6A3.6 3.6 0 0 1 17 19z"/><path d="m12.6 13.8-2.3 3.4h3.2l-2.2 3.3"/>',
 compartir:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.6l6.9-3.8"/><path d="M8.3 13.4l6.9 3.8"/>'
 };
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]||''}</svg>`;
@@ -875,6 +1001,9 @@ const esCentral=()=>!!(S&&S.cfg&&S.cfg.central);
 /* Mesa Exprés: un móvil central, sin nombres (los jugadores son zonas
    de la mesa: «Jugador N» por posición), sin mazos ni códigos, local. */
 const esExpres=()=>!!(S&&S.cfg&&S.cfg.expres);
+/* Modos de UN solo móvil (Exprés o mesa central): comparten la vista
+   de mesa a pantalla completa y el panel desplegable por jugador. */
+const soloMovil=()=>!!(S&&(esExpres()||esCentral()));
 /* Anfitrión: quien creó la mesa (cfg.host). En mesas antiguas sin host,
    el primer asiento. En central manda el teléfono central. */
 const hostId=s=>{if(!s||!s.j)return null;if(s.cfg&&s.cfg.host&&s.j[s.cfg.host])return s.cfg.host;return order(s)[0]||null};
@@ -2264,8 +2393,8 @@ function tile(i,mine,readonly,gir){
   const head=`<div class="nm">${esc(p.n)}${mine&&esCentral()?' 🎮':''}${w?' · '+w:''}</div>${mz?`<div class="cmdn">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}${mz.bracket||mz.est?' · B'+esc(mz.bracket||mz.est):''}</div>`:''}${av}`,clk=S.cfg.sintiempo?'':`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
   const vidaHTML=esExpres()&&!readonly?`<div class="pm"><button data-a="bump" data-v="${esc(i)}|vida|-1" aria-label="Quitar vida a ${esc(p.n)}">−</button><div class="life">${p.vida}</div><button data-a="bump" data-v="${esc(i)}|vida|1" aria-label="Dar vida a ${esc(p.n)}">+</button></div>`:`<div class="life">${p.vida}</div>`;
   const viva=S.fase==='juego'||S.fase==='fin'?danoHTML(i,p,w):'';
-  if(!mine)return`<div class="${cls}" data-tid="${esc(i)}" style="--c:${COL[p.c]||COL[7]};${fondo}"${readonly?'':` data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}"`}>${viva}${head}${vidaHTML}${clk}<div class="tags">${tags(p,i)}</div></div>`;
-  return`<div class="${cls}" data-tid="${esc(i)}" style="--c:${COL[p.c]||COL[7]};${fondo}">${viva}${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}<div class="tags">${tags(p,i)}</div>
+  if(!mine)return`<div class="${cls}" data-tid="${esc(i)}" style="--c:${COL[p.c]||COL[7]};${fondo}"${readonly?'':` data-a="open" data-v="${esc(i)}" data-drop="${esc(i)}"`}>${viva}${head}${vidaHTML}${clk}${pastillasDmg(i)?`<div class="dmgpills">${pastillasDmg(i)}</div>`:''}<div class="tags">${tags(p,i)}</div></div>`;
+  return`<div class="${cls}" data-tid="${esc(i)}" style="--c:${COL[p.c]||COL[7]};${fondo}">${viva}${head}<div class="pm"><button data-hold="-1">−</button><div class="life">${p.vida}</div><button data-hold="1">+</button></div>${clk}${pastillasDmg(i)?`<div class="dmgpills">${pastillasDmg(i)}</div>`:''}<div class="tags">${tags(p,i)}</div>
   <button id="drag">⚔️ Arrastra a un rival o al centro</button></div>`;
 }
 /* Historial del sorteo: rondas ya cerradas, quién sacó qué en cada una,
@@ -2526,39 +2655,184 @@ function central(){
    siempre quedan debajo de la rejilla. */
 let masAbierto=false;
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mas'))masAbierto=e.target.open},true);
-function expressGame(){
-  const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
-  const mine=S.turno.pid===pid,o=order(S);
-  return`<div class="expgtop"><button data-a="sheet" data-v="menu" aria-label="Menú">☰</button>
-  <span class="expgt-t">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b>${S.dia?(S.dia==='dia'?' · ☀️':' · 🌙'):''}${S.pausa?' · ⏸️ Pausa':''}</span>
-  <span class="expgfocus"><span class="expg-lab">🖥️ Controlas a</span>${o.map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:7px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''} title="${esc(S.j[i].n)}">J${o.indexOf(i)+1}</button>`).join('')}</span>
-  <button data-a="pause" class="${S.pausa?'on':''}" aria-label="${S.pausa?'Reanudar':'Pausar'}">${S.pausa?'▶️':'⏸️'}</button></div>
-  <div class="expgrid c${o.length}">${o.map((i,k)=>tile(i,i===pid,false,expGir(k,o.length))).join('')}</div>
-  <div class="center" data-drop="*">🌀 Centro: daño a todos</div>
-  <div class="warn slowbar" style="text-align:center;display:none"></div>
-  ${respTop(S)?`<div class="warn" style="text-align:center;font-size:18px">✋ ¡${esc(name(respTop(S)))} está respondiendo! · corre su reloj, los demás pausados${pilaResp(S).length>1?`<br><span class="small" style="color:#fff">Pila: ${pilaResp(S).map(i=>esc(name(i))).join(' → ')}</span>`:''}</div>`:''}
-  <div class="bar">${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar turno</button>':`<button disabled>⏭️ Turno de ${esc(name(S.turno.pid))}</button>`}<button data-a="undomine">↶ Deshacer</button></div>
-  ${(()=>{const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
-    const txt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
-      :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
-      :yoPila?'↩️ Salir de la pila · sigue '+esc(name(top))
-      :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
-    return `<button class="bigresp ${yoTop?'on':'p'}" data-a="respuesta" ${why(me)?'disabled':''}>${txt}</button>`})()}
-  <details class="mas" ${masAbierto?'open':''}><summary>➕ Más opciones</summary>
-  <div class="row" style="margin-top:10px"><button class="g" data-a="open" data-v="${esc(pid)}">🧮 Contadores</button><button class="g" data-a="roulette">🎯 Ruleta</button></div>
-  <div class="stormbar"><span>🌩️ Tormenta</span><button data-a="bump" data-v="${esc(pid)}|storm|-1">−</button><span class="big">${me.storm||0}</span><button data-a="bump" data-v="${esc(pid)}|storm|1">+</button>
-  ${Object.entries(MANA).map(([m,v])=>`<button class="mchip" data-a="bump" data-v="${esc(pid)}|mana/${m}|1">${v[0]}${me.mana[m]?' '+me.mana[m]:''}</button>`).join('')}</div>
-  <p class="small">Tormenta y maná flotante se limpian solos al pasar turno.</p>
-  <div class="row" style="margin-top:10px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">➕ Turno extra para mí${me.extras?' ('+me.extras+' en cola)':''}</button>${me.extras?`<button data-a="extra" data-v="${esc(pid)}|-1">Quitar uno</button>`:''}</div>
-  <div class="row" style="margin-top:10px"><button class="p g" data-a="combate">⚔️ Calculadora de combate</button></div>
-  <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
-  ${o.some(i=>S.j[i].extras)?`<p class="small" style="text-align:center">➕ Extras en cola: ${o.filter(i=>S.j[i].extras).map(i=>esc(name(i))+' ×'+S.j[i].extras).join(' · ')}</p>`:''}
-  </details>
-  <button style="width:100%;margin-top:10px" data-a="salir">✕ Salir de la partida</button>`;
+/* Panel desplegable del jugador (modos de un solo móvil): jugador
+   abierto y pestaña activa («cmd» = matriz de daño de comandante,
+   «cont» = sus contadores). */
+let panelJ=null,panelTab='cmd',matrizAbierta=false;
+/* ================= MESA A PANTALLA COMPLETA =================
+   Vista de partida de los modos de UN solo móvil (Mesa Exprés y
+   mesa central): rejilla que llena el viewport, tira central fina
+   y baldosas en el formato nuevo (tileFS). La previa Exprés y el
+   fin de partida Exprés no cambian. */
+/* ¿La baldosa de este jugador va girada 180°? (fila superior) */
+const girDe=i=>{const o=order(S);return expGir(o.indexOf(i),o.length)};
+/* Mini-tira de daño de comandante RECIBIDO de una baldosa: una
+   pastilla por rival que le ha pegado con su comandante, con su
+   inicial (o «Jn» en Exprés) y el color del atacante; ámbar a
+   partir de 15 y roja con 21 o más. */
+function pastillasDmg(i){
+  const p=S.j[i],o=order(S),mx=Math.max(0,...cmdSources(i).map(([s])=>p.dmg[s]||0));
+  return cmdSources(i).map(([s,n])=>{
+    const v=p.dmg[s]||0;if(!v)return'';
+    const base=s.endsWith('_b')?s.slice(0,-2):s,par=s.endsWith('_b');
+    const corto=esExpres()?('J'+(o.indexOf(base)+1)+(par?'b':'')):n.replace(/ \(.*\)$/,'').slice(0,1).toUpperCase()+(par?'₂':'');
+    return`<span class="dpill ${v>=21?'mortal':v>=15?'peligro':''} ${v===mx?'top':''}" style="--pc:${COL[S.j[base].c]||COL[7]}" title="Daño de comandante de ${esc(n)}">${v>=21?'☠ ':''}${esc(corto)}·${v}</span>`;
+  }).join('');
 }
+/* «He hecho»: el daño que el comandante de ESTE jugador ha hecho a
+   cada rival. Es la lectura inversa de la matriz de recibidos: se
+   lee la casilla de este jugador en el dmg de cada rival, sin
+   duplicar datos, y se edita con las mismas ops de bump pero sobre
+   el rival, así que su vida, el historial y el deshacer cuadran
+   igual que editando desde el panel del que recibe. */
+function hechoCells(t){
+  const p=S.j[t],srcs=p.par?[[t,'1º'],[t+'_b','2º']]:[[t,'']];
+  return order(S).filter(r=>r!==t).map(r=>srcs.map(([s,tag])=>{
+    const v=S.j[r].dmg[s]||0;
+    return`<div class="cmdcell ${v>=21?'mortal':v>=15?'peligro':''}"><div class="cn"><span class="chip" style="background:${COL[S.j[r].c]||COL[7]}"></span>${esc(S.j[r].n)}${tag?' · cmd '+tag:''}</div><div class="cv">${v}</div><div class="crow"><button data-a="bump" data-v="${esc(r)}|dmg/${esc(s)}|-1" ${v?'':'disabled'} aria-label="Quitar 1 de daño del comandante de ${esc(p.n)} a ${esc(S.j[r].n)}">−</button><button data-a="bump" data-v="${esc(r)}|dmg/${esc(s)}|1" aria-label="Añadir 1 de daño del comandante de ${esc(p.n)} a ${esc(S.j[r].n)}">+</button></div></div>`;
+  }).join('')).join('');
+}
+function hechoSteppers(t){
+  const p=S.j[t],srcs=p.par?[[t,' (1º)'],[t+'_b',' (2º)']]:[[t,'']];
+  return order(S).filter(r=>r!==t).map(r=>srcs.map(([s,tag])=>stepper(r,'dmg/'+s,esc(S.j[r].n)+tag,S.j[r].dmg[s])).join('')).join('');
+}
+/* Matriz completa de daño de comandante para el resumen final:
+   filas = quién pega, columnas = quién recibe (sumando los dos
+   comandantes de cada jugador si lleva pareja). */
+function matrizCmdHTML(){
+  const o=order(S);if(o.length<2)return'';
+  const val=(a,d)=>(S.j[d].dmg[a]||0)+(S.j[d].dmg[a+'_b']||0);
+  return`<h2>🛡️ Matriz de daño de comandante</h2><div class="cmdmatrix"><table><tr><th></th>${o.map(d=>`<th>${esc(S.j[d].n)}</th>`).join('')}</tr>${o.map(a=>`<tr><th>${esc(S.j[a].n)}</th>${o.map(d=>a===d?'<td class="yo">·</td>':`<td class="${val(a,d)>=21?'mx21':val(a,d)>=15?'mx15':''}">${val(a,d)||''}</td>`).join('')}</tr>`).join('')}</table></div><p class="small">Filas: quién pega · columnas: quién recibe. La matriz va solo en pantalla: en la imagen de resumen no cabe sin achicarla.</p>`;
+}
+/* Baldosa en el formato de pantalla completa: vida GIGANTE en el
+   centro (con su animación de conteo), zonas de toque en las dos
+   mitades (− a la izquierda, + a la derecha; toque ±1 y mantener
+   ±5 con data-hold2), etiqueta del nombre en el borde interior
+   (abre su panel desplegable), avatar del comandante si tiene
+   mazo, reloj en la esquina y mini-tira de daño de comandante. */
+function tileFS(i,gir){
+  const p=S.j[i],w=why(p),mine=i===pid;
+  const mz=!esInvitados()&&p.mazo&&p.mazo.cmd?p.mazo:null;
+  const arte=mz&&mz.img?mz.img:'',arte2=mz&&mz.cmd2&&mz.img2?mz.img2:'';
+  const fondo=arte?(arte2
+    ?`background-image:linear-gradient(180deg,#0a0818b8,#0a081866 45%,#0a0818cc),url('${esc(arte)}'),url('${esc(arte2)}');background-size:100% 100%,50% 100%,50% 100%;background-position:center,left center,right center;`
+    :`background-image:linear-gradient(180deg,#0a0818b8,#0a081855 45%,#0a0818cc),url('${esc(arte)}');background-size:100% 100%,cover;background-position:center,center 22%;`):'';
+  const av=mz?`<button class="cmdav" data-a="cmdcard" data-v="${esc(i)}" aria-label="Ver carta de ${esc(mz.cmd)}${mz.cmd2?' y '+esc(mz.cmd2):''}">${[[mz.cmd,mz.img],[mz.cmd2,mz.img2]].filter(x=>x[0]).map(x=>x[1]?`<img src="${esc(x[1])}" alt="${esc(x[0])}">`:`<span class="ph">🃏</span>`).join('')}</button>`:'';
+  const cls=`tile tfs ${!w&&p.vida<=10&&S.fase==='juego'?'agonia':''} ${mine?'me':''} ${S.turno&&S.turno.pid===i?'turn':''} ${S.activo===i?'act':''} ${w?'dead':''} ${arte?'conarte':''} ${gir?'gir':''}`;
+  const clk=S.cfg.sintiempo?'':`<div class="clk" data-clock="${esc(i)}">${fmt(left(S,i))}</div>`;
+  const viva=S.fase==='juego'||S.fase==='fin'?danoHTML(i,p,w):'';
+  return`<div class="${cls}" data-tid="${esc(i)}" data-drop="${esc(i)}" style="--c:${COL[p.c]||COL[7]};${fondo}">${viva}
+  <button class="tz m" data-a="bump" data-v="${esc(i)}|vida|-1" data-hold2="${esc(i)}|vida|-1" aria-label="Quitar vida a ${esc(p.n)}">−</button>
+  <button class="tz p" data-a="bump" data-v="${esc(i)}|vida|1" data-hold2="${esc(i)}|vida|1" aria-label="Dar vida a ${esc(p.n)}">+</button>
+  <button class="tfs-name" data-a="panel" data-v="${esc(i)}" aria-label="Abrir el panel de ${esc(p.n)}"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span><span class="tfs-nm">${esc(p.n)}${mine&&esCentral()?' 🎮':''}${w?' · '+w:''}</span>${mz?`<span class="tfs-cmd">${esc(mz.cmd)}${mz.cmd2?' + '+esc(mz.cmd2):''}</span>`:''}</button>
+  ${clk}
+  <div class="tfs-main">${av}<div class="life">${p.vida}</div><div class="tags">${tags(p,i)}</div></div>
+  <div class="tfs-dmg dmgpills">${pastillasDmg(i)}</div>
+  ${mine?'<button id="drag" aria-label="Arrastrar para atacar a un rival o al centro">⚔️</button>':''}
+  </div>`;
+}
+/* Matriz central de daño de comandante («lo del daño a todos»):
+   se abre desde el hub del centro de la tira para ver de un vistazo
+   toda la mesa sin desplazar la pantalla. Filas = quién recibe,
+   columnas = el comandante de quién pega. Es solo para VER: tocar
+   una casilla abre el panel de ese jugador y se corrige desde ahí
+   (no duplica lógica de edición). */
+function matrizCentroHTML(){
+  const o=order(S);
+  const cols=o.flatMap(a=>S.j[a].par?[[a,a],[a+'_b',a]]:[[a,a]]);
+  const nom=a=>esExpres()?('J'+(o.indexOf(a)+1)):S.j[a].n;
+  const head=cols.map(([s,a])=>`<th style="border-bottom:5px solid ${COL[S.j[a].c]||COL[7]}">${esc(nom(a))}${s.endsWith('_b')?' 2º':''}</th>`).join('');
+  const filas=o.map(r=>{const p=S.j[r];
+    return`<tr><th style="border-right:5px solid ${COL[p.c]||COL[7]}">${esc(nom(r))}</th>${cols.map(([s,a])=>{
+      if(a===r)return`<td class="yo">yo</td>`;
+      const v=p.dmg[s]||0;
+      return`<td><button class="mxcell ${v>=21?'mortal':v>=15?'peligro':v?'':'cero'}" data-a="panel" data-v="${esc(r)}" aria-label="Abrir el panel de ${esc(p.n)} para corregir su daño de comandante">${v>=21?'☠ ':''}${v}</button></td>`;
+    }).join('')}</tr>`}).join('');
+  return`<div class="pj pjmatriz"><div class="pjhead"><span class="pjtitle">⚔️ Daño de comandante · toda la mesa</span><button type="button" class="sheetclose" data-a="panelclose" aria-label="Cerrar la matriz">✕</button></div>
+  <p class="small">Filas: quién recibe · columnas: el comandante de quién pega. Toca una casilla para abrir el panel de ese jugador y corregir desde ahí.</p>
+  <div class="cmdmatrix big"><table><tr><th></th>${head}</tr>${filas}</table></div></div>`;
+}
+/* El panel desplegable de UN jugador: matriz de daño de comandante
+   en grande (editable con las mismas ops que un ataque, vía bump:
+   al cambiar dmg/ también se ajusta la vida, y deshacer lo
+   revierte todo) y la rejilla de sus contadores. */
+function panelHTML(){
+  const t=panelJ,p=S.j[t];if(!p)return'';
+  const gir=girDe(t),w=why(p);
+  const head=`<div class="pjhead"><span class="chip" style="background:${COL[p.c]||COL[7]}"></span><span class="pjtitle">${esc(p.n)}${p.mazo&&p.mazo.cmd?' · '+esc(p.mazo.cmd)+(p.mazo.cmd2?' + '+esc(p.mazo.cmd2):''):''}${w?' · '+w:''}</span><button type="button" class="sheetclose" data-a="panelclose" aria-label="Cerrar el panel de ${esc(p.n)}">✕</button></div>`;
+  const tabs=`<div class="pjtabs"><button data-a="paneltab" data-v="cmd" class="${panelTab==='cmd'?'p on':''}">⚔️ Daño de comandante</button><button data-a="paneltab" data-v="cont" class="${panelTab==='cont'?'p on':''}">🧮 Contadores</button></div>`;
+  let body='';
+  if(panelTab==='cmd'){
+    const cells=cmdSources(t).map(([s,n])=>{const v=p.dmg[s]||0,base=s.endsWith('_b')?s.slice(0,-2):s;
+      return`<div class="cmdcell ${v>=21?'mortal':v>=15?'peligro':''}"><div class="cn"><span class="chip" style="background:${COL[S.j[base].c]||COL[7]}"></span>${esc(n)}</div><div class="cv">${v}</div><div class="crow"><button data-a="bump" data-v="${esc(t)}|dmg/${esc(s)}|-1" ${v?'':'disabled'} aria-label="Quitar 1 de daño de comandante de ${esc(n)} a ${esc(p.n)}">−</button><button data-a="bump" data-v="${esc(t)}|dmg/${esc(s)}|1" aria-label="Añadir 1 de daño de comandante de ${esc(n)} a ${esc(p.n)}">+</button></div></div>`}).join('');
+    body=`${stepper(t,'vida','❤️ Vida',p.vida)}
+    <h2>🛡️ Me han hecho</h2>
+    <p class="small">Daño que el comandante de cada rival ha hecho a ${esc(p.n)}: al tocar +/− la vida se ajusta igual que con un ataque, queda en el historial y se puede deshacer.</p>
+    <div class="cmdgrid"><div class="cmdcell yo"><div class="cn">🙂 ${esExpres()?'Este jugador':'Tú'}</div><div class="cv">yo</div><div class="crow"><span class="small">su propio<br>comandante</span></div></div>${cells}</div>
+    <h2>⚔️ He hecho</h2>
+    <p class="small">Daño que el comandante de ${esc(p.n)} ha hecho a cada rival: es el mismo dato visto desde el otro lado (la casilla de ${esc(p.n)} en el panel de cada rival), y se corrige igual.</p>
+    <div class="cmdgrid">${hechoCells(t)}</div>`;
+  }else{
+    body=`<div class="stgrid">
+    ${stepper(t,'veneno',ico('veneno')+' Veneno',p.veneno)}
+    ${stepper(t,'energia',ico('rayo')+' Energía',p.energia)}
+    ${stepper(t,'exp',ico('estrella')+' Experiencia',p.exp)}
+    ${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}
+    ${stepper(t,'tesoros',ico('gema')+' Tesoros',p.tesoros)}
+    ${stepper(t,'rad','☢️ Rad',p.rad)}
+    ${stepper(t,'anillo',ico('anillo')+' Anillo (nivel)',p.anillo)}
+    ${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}
+    ${stepper(t,'mazmorra',ico('castillo')+' Sala de mazmorra',p.mazmorra)}
+    ${stepper(t,'storm',ico('nube')+' Tormenta',p.storm)}
+    </div>
+    <h2>Maná flotante</h2>
+    <div class="stgrid">${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}</div>
+    ${Object.keys(p.custom||{}).length?`<h2>Otros contadores</h2>${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}`:''}
+    <div class="row"><input class="g" id="cn" maxlength="14" placeholder="Nuevo contador" style="width:auto"><button data-a="custom">Añadir</button></div>
+    <h2>Estado</h2>
+    <div class="row"><button data-a="monarch" class="${S.monarca===t?'on':''}">${ico('corona')} Monarca</button><button data-a="init" class="${S.inic===t?'on':''}">${ico('escudo')} Iniciativa</button><button data-a="bless" class="${p.bend?'on':''}">🏙️ Bendición</button><button data-a="day">${ico('luna')} ${S.dia==='dia'?'Hacer de noche':'Hacer de día'}</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(t)}|1">➕ Turno extra${p.extras?' ('+p.extras+' en cola)':''}</button>${p.extras?`<button data-a="extra" data-v="${esc(t)}|-1">Quitar extra</button>`:''}${esCentral()&&t!==pid?`<button data-a="focus" data-v="${esc(t)}">🎮 Controlar a ${esc(p.n)}</button>`:''}</div>
+    ${t===pid||esCentral()?`<div class="row" style="margin-top:8px"><button class="r" data-a="concede">${esCentral()&&t!==pid?'Rendir a '+esc(p.n):'Rendirme'}</button></div>`:''}`;
+  }
+  return`<div class="pj ${gir?'gir':''}">${head}${tabs}${body}</div>`;
+}
+function mesaGame(){
+  const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
+  const o=order(S),n=o.length,cols=expColsN(n),mine=S.turno.pid===pid;
+  const fila=(arr,gir)=>`<div class="mesarow" style="grid-template-columns:repeat(${Math.max(1,arr.length)},minmax(0,1fr))">${arr.map(i=>tileFS(i,gir)).join('')}</div>`;
+  const pila=pilaResp(S),top=respTop(S),yoTop=top===pid,yoPila=pila.includes(pid);
+  const respTxt=esCentral()?(top?'✋ ¡RESPONDO! por encima / soltar':'✋ ¡RESPONDO!')
+    :yoTop?'↩️ Soltar respuesta'+(pila.length>1?' · sigue '+esc(name(pila[pila.length-2])):'')
+    :yoPila?'↩️ Salir de la pila · sigue '+esc(name(top))
+    :top?'✋ ¡RESPONDO! por encima de '+esc(name(top)):'✋ ¡RESPONDO!';
+  return`<div class="mesaFS">
+  ${fila(o.slice(0,cols),true)}
+  <div class="mesastrip" data-drop="*">
+    <span class="mesain ${girDe(S.turno.pid)?'gir':''}">
+    <span class="mside l">
+    <button data-a="sheet" data-v="menu" aria-label="Menú">☰</button>
+    <button data-a="undomine" aria-label="Deshacer mi última jugada">↩</button>
+    <button data-a="dice" data-v="d20" aria-label="Tirar un dado de 20">🎲</button>
+    ${S.cfg.sintiempo?'':`<button data-a="pause" class="${S.pausa?'on':''}" aria-label="${S.pausa?'Reanudar el reloj':'Pausar el reloj'}">${S.pausa?'▶️':'⏸️'}</button>`}
+    <span class="expgfocus">${o.map(i=>`<button data-a="focus" data-v="${esc(i)}" class="fchip ${i===pid?'on':''}" style="border-left:6px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''} title="Controlar a ${esc(S.j[i].n)}">${esExpres()?'J'+(o.indexOf(i)+1):esc(S.j[i].n)}</button>`).join('')}</span>
+    <span class="mturno">Turno ${S.turno.n} · <b>${mine?'¡Te toca!':esc(name(S.turno.pid))}</b>${S.dia?(S.dia==='dia'?' · ☀️':' · 🌙'):''}${S.pausa?' · ⏸️ Pausa':''}${top?' · ✋ '+esc(name(top)):''}${localMode?' · 📴':''}</span>
+    </span>
+    <button class="mesahub" data-a="matriz" aria-label="Ver el daño de comandante de toda la mesa">${ico('espadas')}<span class="hublab">Daño</span></button>
+    <span class="mside r">
+    ${mine||esCentral()?'<button class="p" data-a="pass">⏭️ Pasar</button>':`<button disabled>⏭️ Pasar</button>`}
+    <button class="p respb" data-a="respuesta" ${why(me)?'disabled':''}>${respTxt}</button>
+    <button data-a="salir" aria-label="Salir de la partida">✕</button>
+    </span>
+    </span>
+  </div>
+  ${fila(o.slice(cols).reverse(),false)}
+  <div class="warn slowbar" style="text-align:center;display:none"></div>
+  </div>`;
+}
+
 function game(){
   if(spectator)return central();
-  if(esExpres())return expressGame();
+  if(esExpres()||esCentral())return mesaGame();
   const me=S.j[pid];if(!me)return`<p class="s">La partida ya ha empezado.</p>`+claim()+'<button data-a="leave" style="width:100%">Salir</button>';
   const mine=S.turno.pid===pid;
   return`${relevoHTML()}${esCentral()?`<div class="focusbar"><span class="badge">🖥️ Controlas a</span>${order(S).map(i=>`<button data-a="focus" data-v="${esc(i)}" class="${i===pid?'on':''}" style="border-left:8px solid ${COL[S.j[i].c]||COL[7]}" ${why(S.j[i])?'disabled':''}>${esc(S.j[i].n)}</button>`).join('')}</div>`:''}
@@ -2592,7 +2866,8 @@ const amountUI=()=>`<div class="amt"><button data-a="amt" data-v="-5">−5</butt
 function sheetHTML(){
   const k=sheet.k,t=sheet.t,p=t&&S?S.j[t]:null;
   if(k==='player'&&p&&!spectator)return`<h2>${esc(p.n)}</h2>${stepper(t,'vida','❤️ Vida',p.vida)}${stepper(t,'veneno','☠️ Veneno',p.veneno)}
-    <h2>🛡️ Daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
+    <h2>🛡️ Me han hecho · daño de comandante recibido de</h2>${cmdSources(t).map(([s,n])=>stepper(t,'dmg/'+s,esc(n),p.dmg[s])).join('')}
+    <h2>⚔️ He hecho · daño de su comandante a cada rival</h2>${hechoSteppers(t)}
     ${stepper(t,'storm','🌩️ Tormenta',p.storm)}<h2>Maná flotante</h2>${Object.entries(MANA).map(([m,v])=>stepper(t,'mana/'+m,v[0]+' '+v[1],p.mana[m])).join('')}
     <h2>Contadores</h2>${stepper(t,'tax','💰 Impuesto de comandante',p.tax).replace('|1"','|2"').replace('|-1"','|-2"')}${stepper(t,'energia','⚡ Energía',p.energia)}${stepper(t,'exp','⭐ Experiencia',p.exp)}${stepper(t,'anillo','💍 Anillo (nivel)',p.anillo)}${stepper(t,'mazmorra','🏰 Sala de mazmorra',p.mazmorra)}${stepper(t,'rad','☢️ Rad',p.rad)}${stepper(t,'velocidad','🏎️ Velocidad (máx. 4)',p.velocidad)}${stepper(t,'tesoros','🪙 Tesoros',p.tesoros)}
     ${Object.entries(p.custom).map(([c,v])=>stepper(t,'custom/'+c+'/v',esc(v.n),v.v)).join('')}
@@ -2613,7 +2888,7 @@ function sheetHTML(){
     <div class="st"><span class="g">🐌 Aviso de turno lento</span><button data-a="cfglento" data-v="-1">−</button><b style="width:auto">${S.cfg.lento?S.cfg.lento+' min':'Off'}</b><button data-a="cfglento" data-v="1">+</button></div>
     ${S.cfg.noche?`<div class="row" style="margin-top:8px"><button class="g" data-a="opennight" data-v="${esc(S.cfg.noche)}">🌙 Clasificación de la noche ${esc(S.cfg.noche)}</button></div>`:''}
     <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="history">${ico('reloj')} Historial</button><button class="g" data-a="day">${ico('luna')} ${S.dia==='dia'?'Noche':'Día'}</button></div>
-    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">${ico('giro')} Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="combate">${ico('espadas')} Calculadora de combate</button></div>
+    <div class="row" style="margin-top:8px"><button class="g" data-a="extra" data-v="${esc(pid)}|1">${ico('giro')} Turno extra para mí${S.j[pid]?.extras?' ('+S.j[pid].extras+' en cola)':''}</button><button class="g" data-a="roulette">🎯 Ruleta</button><button class="g" data-a="combate">${ico('espadas')} Calculadora de combate</button></div>
     <div class="reacbar">${REACCIONES.map(e=>`<button data-a="react" data-v="${e}" aria-label="Reacción ${e}">${e}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="g" data-a="mute">${ico('altavoz')} ${mute?'Sonido apagado':'Sonido encendido'}</button><button class="g" data-a="narrador">${ico('campana')} ${narrador?'Narrador encendido':'Narrador apagado'}</button></div>
     ${narradorEstiloUI()}
@@ -2633,7 +2908,7 @@ function sheetHTML(){
       h=`<h2>Turno ${turn} · ${esc(name(e.tp))}</h2>${Object.keys(lost).length?`<p style="font-size:13px;opacity:.75">Daño: ${Object.entries(lost).map(([i,n])=>esc(name(i))+' −'+n).join(', ')}</p>`:''}`}
       return h+`<div class="log ${e.undone?'u':''}">${esc(describe(e))}</div>`}).join('')}
   if(k==='fin'){const w=alive(S)[0],res=resumenPartida(S);
-    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos</p>${premiosHTML(res)}
+    return`<h1>🏆 ${w?esc(name(w)):'Empate'}</h1><p class="s">Duración: ${fmt((S.fin||store.now())-S.inicio)} · ${S.turno.n} turnos</p>${premiosHTML(res)}${matrizCmdHTML()}
     <h2>📋 Por jugador</h2>${res.map(x=>`<div class="log"><b>${esc(x.n)}</b> · ${x.hecho} de daño hecho · ${x.rec} recibido · ${x.turnos} turnos${x.turnos?' · '+fmt(x.medio)+' de media':''}${why(S.j[x.i])?' · '+why(S.j[x.i]):''}${S.j[x.i].mull?' · 🃏 '+S.j[x.i].mull+' mulligan':''}</div>`).join('')}
     <p class="small">El daño hecho cuenta los ataques arrastrando, con la calculadora o de comandante; no los toques de − en la vida propia.</p>
     ${(()=>{const puedeVotar=!spectator&&!esInvitados();
@@ -2872,6 +3147,10 @@ function render(){
       pinta(sh,`<div><div class="sheethead"><span class="sheettitle">${esc(titulo)}</span><button type="button" class="sheetclose" data-a="close" aria-label="Cerrar este panel">✕</button></div>${h}</div>`);sh.style.display='flex';sh.firstChild.scrollTop=sc;
       if(lastSheetK!==sheet.k){lastSheetK=sheet.k;sh.classList.remove('vin');void sh.offsetWidth;sh.classList.add('vin')}}else{sheet=null;sh.style.display='none';lastSheetK=''}
   }else{sh.style.display='none';sh.innerHTML='';lastSheetK=''}
+  const pj=$('#panelj');
+  if(S&&S.fase==='juego'&&soloMovil()&&matrizAbierta){pinta(pj,matrizCentroHTML());pj.classList.add('on')}
+  else if(panelJ&&S&&S.fase==='juego'&&S.j[panelJ]&&soloMovil()){pinta(pj,panelHTML());pj.classList.add('on')}
+  else{if(S&&S.fase!=='juego'){panelJ=null;matrizAbierta=false}pj.classList.remove('on');if(pj.innerHTML)pj.innerHTML=''}
   for(const[id,[v,f]]of Object.entries(keep)){const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus()}}
   const rb=$('#respbar'),top=S&&S.fase==='juego'?respTop(S):null;
   if(rb){if(top){rb.innerHTML='✋ ¡'+esc(name(top))+' está respondiendo!<small>Corre su reloj · los demás pausados'+(pilaResp(S).length>1?' · pila: '+pilaResp(S).map(i=>esc(name(i))).join(' → '):'')+'</small>';rb.style.display='block';app.style.paddingBottom='calc(150px + env(safe-area-inset-bottom))'}else{rb.style.display='none';app.style.paddingBottom=''}}
@@ -2995,6 +3274,7 @@ window.addEventListener('popstate',()=>{
   backArmada=false;
   if(tutorial!==null){cerrarTutorial();armarAtras();return}
   const b=$('#big');if(b&&b.style.display==='flex'){cerrarBig();armarAtras();return}
+  if(panelJ||matrizAbierta){panelJ=null;matrizAbierta=false;render();armarAtras();return}
   if(sheet){closeSheet();armarAtras();return}
   if(S)salirMesa();
 });
@@ -3218,7 +3498,11 @@ const ACT={
     clearSession();setTimeout(()=>{location.href=location.pathname},450)},
   leave:()=>{salirHorizontalExpres();clearSession();location.href=location.pathname},
   salir:()=>salirMesa(),
-  open:v=>{sheet={k:'player',t:v};render()},
+  open:v=>{if(soloMovil()&&S&&S.fase==='juego'&&S.j[v]){sheet=null;matrizAbierta=false;panelJ=v;panelTab='cont';render();return}sheet={k:'player',t:v};render()},
+  panel:v=>{if(!S||S.fase!=='juego'||!S.j[v])return;matrizAbierta=false;panelJ=v;panelTab='cmd';render()},
+  matriz:()=>{if(!S||S.fase!=='juego'||!soloMovil())return;matrizAbierta=true;panelJ=null;render()},
+  panelclose:()=>{panelJ=null;matrizAbierta=false;render()},
+  paneltab:v=>{panelTab=v==='cont'?'cont':'cmd';render()},
   cmdcard:v=>{
     const abrir=()=>{sheet={k:'cmdcard',t:v};render();const mz=S&&S.j[v]&&S.j[v].mazo;if(!mz)return;
       if(mz.cmd&&(!mz.carta||!mz.cmdTxt))fetchCmd(mz.cmd);
@@ -3237,12 +3521,12 @@ const ACT={
   sheet:v=>{sheet={k:v};render()},
   close:()=>closeSheet(),
   bump:v=>{const[t,f,d]=v.split('|');bump(t,f,+d)},
-  custom:()=>{const n=($('#cn').value||'').trim();if(!n)return;const t=sheet.t,c=uid();$('#cn').value='';document.activeElement.blur();store.tx(s=>{s.j[t].custom[c]={n,v:0}})},
-  monarch:()=>toggle('monarca',sheet.t,'cambia el monarca'),
-  init:()=>toggle('inic',sheet.t,'cambia la iniciativa'),
-  bless:()=>{const t=sheet.t;play('otro',[{p:`j/${t}/bend`,from:!!S.j[t].bend,to:!S.j[t].bend}],{a:t,txt:'bendición de '+name(t)})},
+  custom:()=>{const n=($('#cn').value||'').trim();if(!n)return;const t=sheet&&sheet.t?sheet.t:panelJ;if(!t)return;const c=uid();$('#cn').value='';document.activeElement.blur();store.tx(s=>{s.j[t].custom[c]={n,v:0}})},
+  monarch:()=>toggle('monarca',(sheet&&sheet.t)||panelJ,'cambia el monarca'),
+  init:()=>toggle('inic',(sheet&&sheet.t)||panelJ,'cambia la iniciativa'),
+  bless:()=>{const t=(sheet&&sheet.t)||panelJ;if(!t)return;play('otro',[{p:`j/${t}/bend`,from:!!S.j[t].bend,to:!S.j[t].bend}],{a:t,txt:'bendición de '+name(t)})},
   day:()=>play('otro',[{p:'dia',from:S.dia??null,to:S.dia==='dia'?'noche':'dia'}],{txt:S.dia==='dia'?'se hace de noche':'se hace de día'}),
-  concede:()=>{const t=sheet&&sheet.t?sheet.t:pid;if(confirm(esCentral()&&t!==pid?'¿Rendir a '+name(t)+'?':'¿Seguro que te rindes?')){sheet=null;play('otro',[{p:`j/${t}/rendido`,from:false,to:true}],{a:t,txt:'se rinde'})}},
+  concede:()=>{const t=sheet&&sheet.t?sheet.t:(panelJ||pid);if(confirm(esCentral()&&t!==pid?'¿Rendir a '+name(t)+'?':'¿Seguro que te rindes?')){sheet=null;panelJ=null;play('otro',[{p:`j/${t}/rendido`,from:false,to:true}],{a:t,txt:'se rinde'})}},
   undo:v=>undo(v),
   amt:v=>{amount=Math.max(1,amount+ +v);render();const o=$('#otros');if(o)o.value=amount},
   gain:v=>{gain=+v;render()},
@@ -3525,22 +3809,31 @@ document.addEventListener('click',e=>{
     if(!spin){cerrarBig();return}
     return}
   if(e.target===$('#sheet')){closeSheet();return}
+  if(e.target===$('#panelj')){panelJ=null;matrizAbierta=false;render();return}
   const el=e.target.closest('[data-a]');
   if(el&&!el.disabled){
+    if(el.dataset.a==='bump'&&suprimeBump){const sv=suprimeBump;suprimeBump='';if(el.dataset.v===sv)return}
     const lectura=['close','cmdcard','leave','sharecentral','sharenight','opennight','viewnight','sortearpods','tema','tutorial','tutnext','tutprev','tutskip','tutdismiss','mute','narrador','narradorestilo','search','dosearch','sheet'];
     if(spectator&&S&&!lectura.includes(el.dataset.a))return;
     if(spectator&&el.dataset.a==='sheet'&&!['stats','search','noche','history','rule0','juez'].includes(el.dataset.v))return;
     ACT[el.dataset.a]?.(el.dataset.v);
   }
 });
-let hold=null,drag=false;
+let hold=null,drag=false,hold2=null,suprimeBump='';
 function stopHold(tap){if(!hold)return;clearTimeout(hold.t);clearInterval(hold.i);if(tap&&!hold.long)bump(pid,'vida',hold.d);hold=null}
+/* Mantener en una zona de baldosa a pantalla completa: a los
+   450 ms aplica ±5 y repite; el clic que llega después se suprime
+   una vez (suprimeBump) para no sumar también el ±1 del toque. */
+function finHold2(){if(!hold2)return;clearTimeout(hold2.tm);clearInterval(hold2.iv);if(hold2.long)suprimeBump=hold2.t+'|'+hold2.f+'|'+hold2.d;hold2=null}
 document.addEventListener('touchend',()=>{desbloquearAudio()},{passive:true});
 document.addEventListener('pointerdown',e=>{
   desbloquearAudio();wake();
   const h=e.target.closest('[data-hold]');
   if(h){e.preventDefault();const d=+h.dataset.hold;hold={d,long:false};
     hold.t=setTimeout(()=>{hold.long=true;bump(pid,'vida',d*5);if(hold)hold.i=setInterval(()=>bump(pid,'vida',d*5),600)},450)}
+  const h2=e.target.closest('[data-hold2]');
+  if(h2&&!hold2){const[t,f,d]=h2.dataset.hold2.split('|');hold2={t,f,d:+d,long:false,tm:0,iv:0};
+    hold2.tm=setTimeout(()=>{if(!hold2)return;hold2.long=true;bump(t,f,+d*5);hold2.iv=setInterval(()=>bump(t,f,+d*5),600)},450)}
   if(e.target.closest('#drag')){e.preventDefault();drag=true;
     const mz=S&&S.j[pid]&&S.j[pid].mazo;$('#ghost').innerHTML=mz&&imgUrl(mz.img)?`<img src="${esc(imgUrl(mz.img))}" alt="">`:'⚔️';move(e)}
 });
@@ -3553,8 +3846,8 @@ function move(e){
 function endDrag(e,ok){if(!drag)return;drag=false;$('#ghost').style.display='none';document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
   const t=ok&&dropAt(e);if(t)setTimeout(()=>openAttack(t.dataset.drop),30);else if(ok)toast('Suelta encima de un rival o del centro')}
 document.addEventListener('pointermove',move);
-document.addEventListener('pointerup',e=>{stopHold(true);endDrag(e,true)});
-document.addEventListener('pointercancel',e=>{stopHold(false);endDrag(e,false)});
+document.addEventListener('pointerup',e=>{stopHold(true);finHold2();endDrag(e,true)});
+document.addEventListener('pointercancel',e=>{stopHold(false);finHold2();endDrag(e,false)});
 
 /* Foil del comandante: el brillo holográfico de la carta grande
    sigue el dedo/ratón sobre la carta; con el giroscopio solo cuando
