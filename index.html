@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0f0d17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Sora:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 <title>Mulligan Zero</title>
 <style>
 :root{--oro:#e8c468;--oro2:#f6e2a8;--vio:#8b5cf6;--fondo:#0d0b16;--panel:#1b1630;--panel2:#241d42;--texto:#f7f4ff;--suave:#ddd6f5;--borde:#ffffff26;--bg1:#3a2a6e;--bg2:#1a1433;--btn1:#352b5e;--btn2:#2a2250;--campo:#211b3d;--hoja1:#241c46;--hoja2:#171230;--primtxt:#241a04}
@@ -709,6 +709,59 @@ html[data-tema=ahorro] .cmdview .foil{display:none}
 .ico{width:21px;height:21px;display:inline-block;vertical-align:-4px;color:var(--oro);flex:none}
 button.p .ico{color:var(--primtxt)}
 button.r .ico{color:#ffe1b0}
+/* ===== Inicio nuevo: marcos biselados ===== */
+.ini{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.ini .card{margin:0}
+.ini h1,.ini .marco b,.iopc summary{font-family:Cinzel,Copperplate,'Palatino Linotype',Georgia,serif}
+.ihead{display:flex;align-items:center;justify-content:space-between}
+.ihead h1{font-size:29px;margin:0;text-align:left;color:var(--oro2);text-shadow:0 3px 0 #0009}
+.ihead em{font-style:normal;color:var(--oro)}
+.ini .iayuda{width:44px;height:44px;min-height:44px;flex:none;border-radius:50%;padding:0;font-size:20px;border:2px solid var(--oro)}
+.iperfil{display:flex;align-items:center;gap:12px}
+.iperfil input{flex:1;min-width:0;margin:0}
+.iavatar{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 22px Georgia,serif;background:var(--panel);border:4px solid var(--c)}
+.ini>.cols{justify-content:space-between;margin:0}
+.ini .marco{--corte:14px;display:block;width:100%;padding:3px;margin:0;border:0;border-radius:0;min-height:0;background:linear-gradient(160deg,var(--oro2),var(--oro) 35%,#6d5524);box-shadow:none;color:#fff;clip-path:polygon(var(--corte) 0,100% 0,100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,0 100%,0 var(--corte));filter:drop-shadow(0 6px 8px #0008);transition:transform .12s}
+.ini .marco:active{transform:scale(.97)}
+.ini .marco .in{display:flex;align-items:center;justify-content:center;height:100%;clip-path:inherit}
+.ihero .in{gap:12px;padding:16px 12px;text-align:left;background:radial-gradient(circle at 20% 20%,#ffffff33,transparent 55%),linear-gradient(150deg,var(--vio),var(--bg2))}
+.ihero svg{width:104px;height:104px;flex:none}
+.ihero b{display:block;font-size:24px;line-height:1.15;text-shadow:0 3px 0 #0008}
+.ihero small{display:block;font-size:13.5px;margin-top:4px;color:#fffd}
+.icod{align-items:center}.icod svg{width:36px;height:36px;flex:none}
+.itiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile3 .in{flex-direction:column;gap:6px;padding:12px 4px 10px;background:linear-gradient(180deg,var(--btn1),var(--fondo))}
+.tile3 svg{width:100%;height:58px}.tile3 b{font-size:15px}
+.t1 .in{background:linear-gradient(180deg,#6d3fc4,#1c1238)}
+.t2 .in{background:linear-gradient(180deg,#24498f,#0d1530)}
+.t3 .in{background:linear-gradient(180deg,#a2452f,#2a1116)}
+.iopc summary{cursor:pointer;text-align:center;padding:12px;border:1px solid var(--borde);border-radius:14px;color:var(--oro2);list-style:none}
+.iopc summary::after{content:' ▾'}.iopc[open] summary::after{content:' ▴'}
+.iopc[open]{display:flex;flex-direction:column;gap:12px}
+.iopc[open]>summary{margin-bottom:12px}.iopc>.card{margin-top:12px!important}
+.ini .ihead h1{background:none;-webkit-text-fill-color:currentColor;filter:none;animation:none}
+.ini .ihero b{text-shadow:0 2px 3px #0009}
+.ini>.cols{flex-wrap:nowrap;gap:4px}.ini>.cols button{flex:0 1 38px;width:38px;min-width:0;height:38px;min-height:38px;padding:0}
+.icod{flex-wrap:nowrap}.icod input.g{flex:1;min-width:0;margin:0}.icod button{flex:none;margin:0}
+.tile3 b small{display:block;font:500 11.5px/1.3 system-ui,sans-serif;opacity:.85}.tile3 .in{justify-content:flex-start}
+#tqr{background:#fff;padding:12px;border-radius:12px;width:max-content;margin:10px auto;color:#000}#tqr img,#tqr canvas{display:block}
+.tfila button{flex:1}
+#torneo{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--fondo);padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+.tcaja{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.tcaja .card{margin:0}.thead{display:flex;justify-content:space-between;align-items:center}.thead h1{margin:0;color:var(--oro2)}.thead button{flex:none;width:44px;height:44px;padding:0}
+.tadd,.tfila{display:flex;gap:8px;align-items:center}.tadd input{flex:1;min-width:0;margin:0}.tadd button{flex:none;margin:0}
+.tfila{justify-content:space-between;margin:6px 0}.tfila input{width:72px;flex:none;margin:0;text-align:center}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tchips button{flex:none;width:auto}.tchips .fuera{opacity:.45;text-decoration:line-through}
+.tcaja table{width:100%;border-collapse:collapse}.tcaja th,.tcaja td{padding:7px 3px;text-align:left;border-bottom:1px solid var(--borde)}.tcaja tr.poco{opacity:.5}
+.tcaja [data-mesa] .p{width:100%;margin-top:10px}
+.tcampeon{text-align:center}.tcampeon b{font-size:30px;color:var(--oro)}
+.ini .imesa{border:2px solid var(--oro);box-shadow:0 0 22px #e8c46840}
+.icab{display:flex;gap:12px;align-items:center;margin-bottom:12px}.icab svg{width:64px;height:64px;flex:none}.icab h2{margin:0;font-size:23px;font-family:Cinzel,Copperplate,Georgia,serif}.icab small{display:block;opacity:.85}
+.icod select.g{flex:1;min-width:0;margin:0}
+.ini button.marco.ibtn{width:100%;min-height:60px;font-size:19px;color:var(--primtxt);display:flex;align-items:center;justify-content:center;gap:8px}
+.ini .iexpres{min-height:48px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff5347,#d81f26 55%,#a80f1a);border:1px solid #ff8a7a;box-shadow:0 0 18px 2px rgba(255,60,50,.55),0 0 42px 6px rgba(255,60,50,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.45);animation:iexpresBrillo 2.2s ease-in-out infinite}
+@keyframes iexpresBrillo{0%,100%{box-shadow:0 0 14px 1px rgba(255,60,50,.45),0 0 30px 4px rgba(255,60,50,.20),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.35)}50%{box-shadow:0 0 24px 4px rgba(255,70,55,.75),0 0 54px 10px rgba(255,60,50,.38),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.35)}}
+@media (prefers-reduced-motion:reduce){.ini .iexpres{animation:none}}
 </style>
 </head>
 <body>
@@ -2285,45 +2338,299 @@ function juezHTML(){
 /* ---------- pantallas ---------- */
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function colors(){return`<div class="row cols">${COL.map((c,i)=>`<button aria-label="Color ${i+1}" data-a="color" data-v="${i}" class="${i===joinColor?'on':''}" style="background:${c}"></button>`).join('')}</div>`}
+/* ---------- Torneo: sin eliminación, rondas libres y mesa final (se guarda en este móvil) ---------- */
+const Torneo=(()=>{
+const KEY='mz_torneo';
+const vacio=()=>({j:[],r:[],fin:false,seq:1});
+let T=vacio(),el=null,aviso='',subs=[],qrVer='',creando=false;
+try{const g=JSON.parse(localStorage.getItem(KEY));if(g&&Array.isArray(g.j)&&Array.isArray(g.r))T=g}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
+const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nom=id=>h((T.j.find(p=>p.id==id)||{}).n||'?');
+const activos=()=>T.j.filter(p=>!p.fuera).map(p=>p.id);
+const ultima=()=>T.r[T.r.length-1];
+const completa=r=>r.mesas.every(m=>m.res);
+const hayFinal=()=>!!(ultima()&&ultima().final);
+const enlace=c=>location.origin+location.pathname+'?m='+c+'&db='+encodeURIComponent(DB);
+const puedeOnline=()=>!!DB&&!sinRed&&!localMode;
+/* Lee una mesa terminada: ganador, segundo, primero en caer y eliminaciones de cada uno. */
+function resultado(st){
+  const orden=[],vida={},ven={},dmg={},fuera={};
+  for(const i of order(st)){vida[i]=st.cfg.vida;ven[i]=0;dmg[i]={};fuera[i]=false}
+  const muerto=i=>fuera[i]||vida[i]<=0||ven[i]>=10||Object.values(dmg[i]).some(v=>v>=21);
+  let r=JSON.parse(JSON.stringify(st.res||{}));
+  for(const e of Object.values(st.log||{}).sort((a,b)=>a.t-b.t)){
+    r=sumaRes(st,r,e);if(e.undone)continue;
+    if(e.tipo==='tiempo'&&e.a in fuera)fuera[e.a]=true;
+    for(const o of Object.values(e.ops||{})){const m=o.p.match(/^j\/([^/]+)\/(vida|veneno|dmg\/(.+)|rendido)$/);if(!m||!(m[1]in vida))continue;
+      if(m[2]==='rendido')fuera[m[1]]=!!o.to;else if(!('d'in o))continue;
+      else if(m[2]==='vida')vida[m[1]]+=o.d;else if(m[2]==='veneno')ven[m[1]]+=o.d;else dmg[m[1]][m[3]]=(dmg[m[1]][m[3]]||0)+o.d}
+    for(const i of order(st)){const k=orden.indexOf(i);if(muerto(i)){if(k<0)orden.push(i)}else if(k>=0)orden.splice(k,1)}
+  }
+  const vivos=alive(st);if(vivos.length!==1)return null;
+  const muertos=[...orden.filter(i=>why(st.j[i])),...order(st).filter(i=>why(st.j[i])&&!orden.includes(i))];
+  const num=i=>i&&/^p\d+$/.test(i)?+i.slice(1):null,bajas={};
+  for(const i of order(st))if(num(i))bajas[num(i)]=(r[i]&&r[i].elim)||0;
+  return{g:num(vivos[0]),s:num(muertos[muertos.length-1]),p:num(muertos[0]),bajas,auto:true,inicio:st.inicio||0};
+}
+function soltar(){subs.forEach(f=>f&&f());subs=[]}
+async function escuchar(){
+  soltar();const r=ultima();if(!el||!r||!puedeOnline())return;
+  try{await connect()}catch(e){return}
+  if(!el||r!==ultima())return;soltar();
+  r.mesas.forEach(m=>{if(!m.code)return;subs.push(store.watchKey(m.code,v=>{
+    if(!el||!v)return;const st=norm(v);
+    const antes=JSON.stringify([m.res,m.fase,m.central]);
+    m.fase=st.fase;m.central=st.cfg.central;
+    if(st.fase==='fin'&&!m.manual){const R=resultado(st);if(R&&R.g)m.res=R}
+    else if(st.fase==='juego'&&m.res&&m.res.auto&&m.res.inicio===(st.inicio||0))m.res=null;
+    if(antes!==JSON.stringify([m.res,m.fase,m.central])){save();pintar()}
+  }))});
+}
+/* Crea en la base de datos las mesas de la ronda que aún no existen. */
+async function crearMesas(){
+  const r=ultima();if(!r||creando)return;
+  if(!puedeOnline()){aviso='Sin conexión: apunta los resultados a mano';return}
+  creando=true;pintar();
+  try{await connect();
+    for(const m of r.mesas){
+      if(m.code||m.res)continue;const c=genCode(),j={};
+      m.ids.forEach((id,k)=>{j['p'+id]=player((T.j.find(x=>x.id==id)||{}).n||'Jugador',k+1,false,{deck:'',c:k,rec:[]})});
+      const central=T.central!==false;
+      await store.createKey(c,{fase:'sala',creada:store.now(),cfg:{min:25,vida:40,extra:0,lento:5,invitados:false,central,aprobacion:false,noche:null,host:'p'+m.ids[0],torneo:true},j});
+      m.code=c;m.central=central;m.fase='sala';save();
+    }
+  }catch(e){aviso='No se han podido crear las mesas. Puedes reintentarlo o apuntar a mano.'}
+  creando=false;save();escuchar();pintar();
+}
+async function cambiarModo(i){
+  const m=ultima().mesas[i];if(!m||!m.code)return;
+  try{await connect();const v=await store.get(m.code);if(!v)return;
+    if(v.fase!=='sala'){aviso='Esa mesa ya ha empezado';pintar();return}
+    v.cfg.central=!v.cfg.central;await store.createKey(m.code,v);m.central=v.cfg.central;save();pintar();
+  }catch(e){aviso='No se ha podido cambiar';pintar()}
+}
+function ponerQR(){
+  const q=el&&el.querySelector('#tqr');if(!q)return;
+  if(window.QRCode){q.textContent='';new QRCode(q,{text:enlace(q.dataset.c),width:200,height:200,correctLevel:QRCode.CorrectLevel.L})}
+  else loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js').then(ponerQR).catch(()=>{q.textContent='Sin QR: usa el código'});
+}
+function tabla(){
+  const s={};T.j.forEach(p=>s[p.id]={id:p.id,pj:0,pts:0,g:0,podio:0,bajas:0,primero:0});
+  T.r.filter(r=>!r.final).forEach(r=>r.mesas.forEach(m=>{if(!m.res)return;const R=m.res;
+    m.ids.forEach(id=>{const x=s[id];if(!x)return;const k=+R.bajas[id]||0;x.pj++;x.bajas+=k;x.pts+=k;
+      if(R.g==id){x.pts+=4;x.g++;x.podio++}if(R.s==id){x.pts+=2;x.podio++}if(R.p==id)x.primero++})}));
+  const max=Math.max(0,...Object.values(s).map(x=>x.pj)),min=Math.ceil(max/2);
+  return Object.values(s).map(x=>({...x,media:x.pj?x.pts/x.pj:0,vale:x.pj>0&&x.pj>=min}))
+    .sort((a,b)=>b.vale-a.vale||b.media-a.media||b.g-a.g||b.pts-a.pts);
+}
+function tamanos(n){const t=n===5?1:Math.ceil(n/4),base=Math.floor(n/t),extra=n%t;return Array.from({length:t},(_,i)=>base+(i<extra?1:0))}
+function repartir(ids){
+  const veces={};T.r.forEach(r=>r.mesas.forEach(m=>m.ids.forEach(a=>m.ids.forEach(b=>{if(a<b)veces[a+'-'+b]=(veces[a+'-'+b]||0)+1}))));
+  let mejor=null,nota=Infinity;
+  for(let i=0;i<600;i++){
+    const m=[...ids];for(let k=m.length-1;k>0;k--){const z=Math.random()*(k+1)|0;[m[k],m[z]]=[m[z],m[k]]}
+    let c=0,o=0;const mesas=tamanos(m.length).map(t=>m.slice(o,o+=t));
+    mesas.forEach(x=>x.forEach(a=>x.forEach(b=>{if(a<b)c+=(veces[a+'-'+b]||0)**2})));
+    if(c<nota){nota=c;mejor=mesas}
+  }
+  return mejor.map(ids=>({ids,res:null}));
+}
+function mesaFinal(){
+  const en=tabla().filter(x=>activos().includes(x.id));
+  const orden=[...en.filter(x=>x.vale),...en.filter(x=>!x.vale)].map(x=>x.id);
+  const n=orden.length===5?5:Math.min(4,orden.length);
+  const resto=orden.slice(n),mesas=[{ids:orden.slice(0,n),res:null,principal:true}];
+  if(resto.length>1){let o=0;tamanos(resto.length).forEach(t=>mesas.push({ids:resto.slice(o,o+=t),res:null}))}
+  T.r.push({final:true,mesas});
+}
+function mesaHTML(m,i,r){
+  const titulo=r.final?(m.principal?'Mesa final':'Mesa del honor'+(r.mesas.length>2?' '+i:'')):'Mesa '+(i+1);
+  const op=v=>'<option value="">—</option>'+m.ids.map(id=>`<option value="${id}" ${v==id?'selected':''}>${nom(id)}</option>`).join('');
+  if(m.res)return`<div class="card"><h2>${titulo} ✓</h2><p>🏆 ${nom(m.res.g)}${m.res.s?' · 2º '+nom(m.res.s):''}</p>${m.res.auto?'<p class="small">Recogido solo de la mesa</p>':''}<button data-t="corregir" data-v="${i}">Corregir</button></div>`;
+  if(m.code&&!m.manual){const estado={sala:'Sin empezar',mulligans:'En los mulligans',juego:'Jugando…',fin:'Terminada'}[m.fase]||'Sin empezar';
+    return`<div class="card"><h2>${titulo}</h2><p>${m.ids.map(nom).join(' · ')}</p><p class="small">${estado} · código <b>${h(m.code)}</b></p>
+    ${m.fase==='sala'?`<button data-t="modo" data-v="${i}">${m.central?'📱 Un móvil para la mesa · cambiar':'👥 Cada uno con su móvil · cambiar'}</button>`:''}
+    <div class="tfila"><button data-t="qr" data-v="${m.code}">${qrVer===m.code?'Ocultar QR':'Ver QR'}</button><button class="p" data-t="abrir" data-v="${m.code}">Abrir aquí</button></div>
+    ${qrVer===m.code?`<div id="tqr" data-c="${m.code}">Cargando QR…</div>`:''}
+    <button data-t="manual" data-v="${i}">Apuntar a mano</button></div>`}
+  return`<div class="card" data-mesa="${i}"><h2>${titulo}</h2><p>${m.ids.map(nom).join(' · ')}</p>
+  <label>Ganador</label><select data-k="g">${op()}</select>
+  <label>Segundo</label><select data-k="s">${op()}</select>
+  <label>Primero en caer</label><select data-k="p">${op()}</select>
+  <label>Eliminaciones de cada uno</label>${m.ids.map(id=>`<div class="tfila"><span>${nom(id)}</span><input type="number" inputmode="numeric" min="0" max="${m.ids.length-1}" value="0" data-baja="${id}"></div>`).join('')}
+  <button class="p" data-t="guardar" data-v="${i}">Guardar resultado</button></div>`;
+}
+function html(){
+  const r=ultima(),s=tabla(),terminado=r&&r.final&&r.mesas[0].res;
+  const jugadores=`<div class="card"><h2>Jugadores (${activos().length})</h2>
+   <div class="tadd"><input id="tnom" maxlength="14" placeholder="Nombre"><button data-t="add">Añadir</button></div>
+   <div class="tchips">${T.j.map(p=>`<button data-t="fuera" data-v="${p.id}" class="${p.fuera?'fuera':''}">${h(p.n)} ${p.fuera?'＋':'✕'}</button>`).join('')}</div></div>`;
+  const clas=T.r.some(x=>!x.final&&x.mesas.some(m=>m.res))?`<div class="card"><h2>Clasificación</h2><table><tr><th></th><th>Jugador</th><th>Part.</th><th>Pts</th><th>Media</th></tr>${s.filter(x=>x.pj).map((x,i)=>`<tr class="${x.vale?'':'poco'}"><td>${i+1}</td><td>${nom(x.id)}</td><td>${x.pj}</td><td>${x.pts}</td><td>${x.media.toFixed(1)}</td></tr>`).join('')}</table><p class="small">Ganar 4 · segundo 2 · cada eliminación 1. Para la final hay que haber jugado al menos la mitad de las partidas.</p></div>`:'';
+  let premios='';
+  if(terminado){
+    const top=(k)=>{const m=Math.max(...s.map(x=>x[k]));return m?s.filter(x=>x[k]===m).map(x=>nom(x.id)).join(', '):'—'};
+    premios=`<div class="card tcampeon"><p>Campeón</p><b>👑 ${nom(r.mesas[0].res.g)}</b></div><div class="card"><h2>Premios</h2><p>⚔️ El matón: ${top('bajas')}</p><p>🛡️ El superviviente: ${top('podio')}</p><p>💀 El primero en caer: ${top('primero')}</p></div>`;
+  }
+  let acciones='';
+  if(!r)acciones=activos().length>=3?`<button class="p" data-t="ronda">Repartir mesas</button>`:`<p class="s">Añade al menos 3 jugadores para poder repartir las mesas.</p>`;
+  else if(!completa(r))acciones=r.mesas.some(m=>m.res)?'':`<button data-t="anular">Deshacer este reparto</button>`;
+  else if(!r.final)acciones=`<button class="p" data-t="ronda">Otra ronda</button><button class="p" data-t="final">Mesa final</button>`;
+  const pendientes=r&&r.mesas.some(m=>!m.res&&!m.code);
+  const ajustes=`<div class="card"><label>Móviles en cada mesa nueva</label><div class="seg"><button data-t="def" data-v="1" class="${T.central!==false?'on':''}">Uno por mesa</button><button data-t="def" data-v="0" class="${T.central===false?'on':''}">Cada uno el suyo</button></div></div>`;
+  if(pendientes)acciones=(creando?'<p class="s">Creando mesas…</p>':`<button class="p" data-t="crear">Crear las mesas en la app</button>`)+acciones;
+  if(!terminado)acciones+=ajustes;
+  return`<div class="tcaja"><div class="thead"><h1>Torneo</h1><button data-t="cerrar" aria-label="Cerrar">✕</button></div>
+   ${aviso?`<div class="warn">${h(aviso)}</div>`:''}<details class="card"><summary><b>❓ Cómo funciona el torneo</b></summary>
+   <p><b>1. Tú eres el organizador.</b> Todo el torneo se guarda en este móvil; los demás jugadores solo tienen que jugar sus mesas.</p>
+   <p><b>2. Apunta a los jugadores.</b> Escribe cada nombre y pulsa «Añadir» (hacen falta al menos 3). Si alguien se marcha, tócalo en la lista para dejarlo fuera sin borrar sus resultados; si todavía no ha jugado ninguna partida, tocarlo lo quita de la lista.</p>
+   <p><b>3. Elige cómo se juega cada mesa nueva:</b> «Uno por mesa» (un solo móvil en el centro de la mesa) o «Cada uno el suyo». En cada mesa ya repartida lo puedes cambiar mientras siga en la sala, antes de empezar a jugar.</p>
+   <p><b>4. Repartir mesas.</b> La app reparte a los jugadores en mesas de 3 a 5 (si sois 5, una sola mesa de 5) procurando que no se repitan los mismos rivales de las rondas anteriores.</p>
+   <p><b>5. Crea las mesas en la app.</b> Cada mesa nace con su código y su QR: enseña el QR o pasa el código y cada jugador entra en su mesa. ¿Preferís jugar sin la app? Pulsa «Apuntar a mano» en esa mesa y apunta tú el resultado al acabar.</p>
+   <p><b>6. Los resultados se recogen solos.</b> Cuando una mesa creada en la app termina, el torneo lee quién ganó, quién quedó segundo, quién cayó primero y cuántas eliminaciones hizo cada uno, y lo apunta sin que toques nada. Si algo sale mal, el botón «Corregir» de esa mesa te deja arreglarlo.</p>
+   <p><b>7. Puntuación.</b> Ganar vale <b>4 puntos</b>, quedar segundo <b>2 puntos</b> y cada eliminación que hagas <b>1 punto</b>. La clasificación se ordena por la media de puntos por partida, para que quien haya jugado menos partidas no salga perjudicado.</p>
+   <p><b>8. Rondas, las que quieras.</b> Al terminar una ronda puedes repartir otra, y otra, sin límite.</p>
+   <p><b>9. La mesa final.</b> Cuando lo decidas, pulsa «Mesa final»: se sientan los mejores de la clasificación (para optar a ella hay que haber jugado al menos la mitad de las partidas) y el resto sigue jugando en las mesas del honor. Quien gane la mesa final es el <b>campeón</b> 👑.</p>
+   <p><b>10. Premios.</b> Al acabar se reparten los premios de la casa: ⚔️ el matón (más eliminaciones), 🛡️ el superviviente (más podios) y 💀 el primero en caer (más veces eliminado el primero).</p>
+   <p><b>11. Copia de seguridad.</b> El torneo vive solo en este móvil: haz una copia con el botón de abajo y guárdala donde quieras (tus notas, un WhatsApp…). Si cambias de móvil o algo falla, «Restaurar copia» lo recupera entero en cualquier teléfono.</p>
+   </details>${premios}
+   ${r&&!terminado?`<h2>${r.final?'Final':'Ronda '+T.r.length}</h2>`:''}${r&&!terminado?r.mesas.map((m,i)=>mesaHTML(m,i,r)).join(''):''}
+   ${terminado&&r.mesas.some(m=>!m.res)?r.mesas.map((m,i)=>m.res?'':mesaHTML(m,i,r)).join(''):''}
+   ${!r?jugadores:''}${acciones}${clas}${r?(hayFinal()?'':jugadores):''}
+   ${T.j.length?`<div class="row"><button data-t="copia">📋 Copia de seguridad</button><button data-t="restaurar">♻️ Restaurar copia</button></div><button data-t="nuevo">Empezar un torneo nuevo</button>`:''}</div>`;
+}
+function pintar(){
+  const y=el.scrollTop,escrito={};
+  el.querySelectorAll('[data-mesa]').forEach(c=>c.querySelectorAll('select,input').forEach(i=>escrito[c.dataset.mesa+(i.dataset.k||i.dataset.baja)]=i.value));
+  el.innerHTML=html();
+  ponerQR();
+  el.querySelectorAll('[data-mesa]').forEach(c=>c.querySelectorAll('select,input').forEach(i=>{const v=escrito[c.dataset.mesa+(i.dataset.k||i.dataset.baja)];if(v!==undefined)i.value=v}));
+  el.scrollTop=y;
+}
+function add(){const i=el.querySelector('#tnom'),n=i.value.trim();if(!n)return;
+  if(T.j.some(p=>p.n.toLowerCase()===n.toLowerCase())){aviso='Ese nombre ya está';return}
+  T.j.push({id:T.seq++,n});i.value='';}
+function accion(a,v){
+  aviso='';
+  if(a==='cerrar'){soltar();el.remove();el=null;return}
+  if(a==='abrir'){location.href=enlace(v);return}
+  if(a==='qr'){qrVer=qrVer===v?'':v;pintar();return}
+  if(a==='modo'){cambiarModo(+v);return}
+  if(a==='crear'){crearMesas();return}
+  if(a==='def')T.central=v==='1';
+  if(a==='manual')ultima().mesas[v].manual=true;
+  if(a==='add')add();
+  if(a==='fuera'){const p=T.j.find(x=>x.id==v);if(T.r.some(r=>r.mesas.some(m=>m.ids.includes(p.id))))p.fuera=!p.fuera;else T.j=T.j.filter(x=>x!==p)}
+  if(a==='ronda'||a==='final'){
+    if(activos().length<3)aviso='Hacen falta al menos 3 jugadores';
+    else{if(a==='final')mesaFinal();else T.r.push({mesas:repartir(activos())});el.scrollTop=0}
+  }
+  if(a==='anular')T.r.pop();
+  if(a==='corregir'){ultima().mesas[v].res=null;ultima().mesas[v].manual=true}
+  if(a==='guardar'){
+    const c=el.querySelector(`[data-mesa="${v}"]`),q=k=>+c.querySelector(`[data-k="${k}"]`).value||null;
+    const res={g:q('g'),s:q('s'),p:q('p'),bajas:{}};let total=0;
+    c.querySelectorAll('[data-baja]').forEach(i=>{const n=Math.max(0,Math.floor(+i.value||0));res.bajas[i.dataset.baja]=n;total+=n});
+    const m=ultima().mesas[v];
+    if(!res.g)aviso='Marca quién ha ganado esa mesa';
+    else if(res.g===res.s||res.g===res.p)aviso='El ganador no puede ser también segundo o el primero en caer';
+    else if(total>m.ids.length-1)aviso='En esa mesa hay como mucho '+(m.ids.length-1)+' eliminaciones';
+    else m.res=res;
+    if(aviso)alert(aviso);
+  }
+  if(a==='copia'){
+    const txt=JSON.stringify(T);
+    const ok=()=>{aviso='Copia lista: guárdala donde quieras (notas, WhatsApp…). Con ella puedes restaurar el torneo en cualquier móvil.';pintar()};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(()=>{prompt('Copia el código del torneo:',txt);ok()});
+    else{prompt('Copia el código del torneo:',txt);ok()}
+    return;
+  }
+  if(a==='restaurar'){
+    const txt=prompt('Pega aquí el código de la copia del torneo:');
+    if(!txt)return;
+    try{const g=JSON.parse(txt);if(!g||!Array.isArray(g.j)||!Array.isArray(g.r))throw 0;
+      if(T.j.length&&!confirm('Esto sustituye el torneo guardado en este móvil. ¿Seguro?'))return;
+      soltar();T=g;save();pintar();escuchar();
+    }catch(e){aviso='Esa copia no vale: pega el código completo';pintar()}
+    return;
+  }
+  if(a==='nuevo'){if(!confirm('¿Borrar este torneo y empezar otro?'))return;T=vacio()}
+  save();pintar();
+  if(a==='ronda'||a==='final'){if(puedeOnline()&&!aviso)crearMesas()}
+  if(a==='anular'||a==='nuevo')escuchar();
+}
+function abrir(){
+  if(el)return;
+  el=document.createElement('div');el.id='torneo';
+  el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-t]');if(b)accion(b.dataset.t,b.dataset.v)});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tnom'){accion('add');el.querySelector('#tnom').focus()}});
+  document.body.appendChild(el);pintar();escuchar();
+}
+return{abrir};
+})();
+/* ---------- inicio ---------- */
+let iniOpc=false;
+const ARTE={
+ duelo:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 14 98 28v30c0 24-16 40-38 50-22-10-38-26-38-50V28z" fill="#2a1d52" stroke="#e8c468" stroke-width="4"/><g stroke="#f6e2a8" stroke-width="7" stroke-linecap="round"><path d="M28 24 86 86"/><path d="M92 24 34 86"/></g><g stroke="#e8c468" stroke-width="6" stroke-linecap="round"><path d="M72 90 92 72"/><path d="M28 72 48 90"/><path d="M84 84 96 98"/><path d="M36 84 24 98"/></g><path d="M60 40 72 56 60 72 48 56z" fill="#ff5d73" stroke="#fff3" stroke-width="3"/></svg>',
+ qr:'<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#f6e2a8" stroke-width="4"><path d="M6 6h13v13H6zM29 6h13v13H29zM6 29h13v13H6z"/><path d="M29 29h5v5h-5zM38 38h4v4h-4zM38 29h4M29 40v2"/></svg>',
+ torneo:'<svg viewBox="0 0 80 60" aria-hidden="true" stroke="#f6e2a8" stroke-width="2.5" stroke-linejoin="round"><path d="M14 44 10 14l17 13L40 7l13 20 17-13-4 30z" fill="#e8c468"/><path d="M14 49h52v7H14z" fill="#e8c468"/><path d="M40 28l6 8-6 8-6-8z" fill="#ff5d73"/></svg>',
+ mazos:'<svg viewBox="0 0 80 60" aria-hidden="true" stroke="#f6e2a8" stroke-width="2.5"><rect x="12" y="12" width="26" height="38" rx="4" fill="#4c2a85" transform="rotate(-16 25 31)"/><rect x="42" y="12" width="26" height="38" rx="4" fill="#4c2a85" transform="rotate(16 55 31)"/><rect x="27" y="6" width="26" height="40" rx="4" fill="#7c4dd6"/><path d="M40 17l7 9-7 9-7-9z" fill="#e8c468"/></svg>',
+ noche:'<svg viewBox="0 0 80 60" aria-hidden="true"><path d="M48 6a24 24 0 1 0 18 38A20 20 0 0 1 48 6z" fill="#f6e2a8"/><g fill="#e8c468"><path d="M18 10l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M66 16l1.5 4.5 4.5 1.5-4.5 1.5L66 28l-1.5-4.5L60 22l4.5-1.5z"/></g></svg>',
+ copa:'<svg viewBox="0 0 80 60" aria-hidden="true" fill="#e8c468" stroke="#f6e2a8" stroke-width="2"><path d="M26 6h28v14c0 10-6 17-14 17s-14-7-14-17z"/><path d="M26 11H15c0 10 5 15 13 15M54 11h11c0 10-5 15-13 15" fill="none" stroke-width="4"/><path d="M36 37h8v9h-8zM27 46h26v8H27z"/></svg>'
+};
 function home(){
   const inv=guest||esInvitados();
   const ses=!code?sesionGuardada():null;
-  return`<div class="hero"><span class="orb orb1"></span><span class="orb orb2"></span><span class="orb orb3"></span><h1>⚔️ Mulligan Zero</h1><button style="width:100%;margin:4px 0 10px" data-a="tutorial">${ico('pergamino')} Tutorial · 30 segundos</button>${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>🎓 ¿Primera vez aquí?</h2><p class="small">Mira el tutorial visual de 30 segundos y aprende todos los gestos antes de tu primera partida.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}<p class="s">${modoCentral?'Un solo teléfono en el centro de la mesa':'Cada jugador con su móvil'}</p></div>
-  <div class="bento">
+  const nombre=ls.get('nombre');
+  const tile=(act,v,art,t,cls='')=>`<button class="marco tile3 ${cls}" data-a="${act}"${v?` data-v="${v}"`:''}><span class="in">${ARTE[art]}<b>${t}</b></span></button>`;
+  return`<div class="ini">
+  <header class="ihead"><h1>Mulligan <em>Zero</em></h1><button class="iayuda" data-a="tutorial" aria-label="Tutorial de 30 segundos">?</button></header>
   ${sinRed&&!localMode?`<div class="warn">📴 <b>Sin conexión.</b> Puedes jugar en este móvil como teléfono central, sin internet: contadores, relojes, respondo y turnos extra funcionan en local y la partida se guarda en el móvil.</div>`:''}
   ${localGuardada()&&!code?`<div class="card"><h2>📴 Partida sin conexión guardada</h2><p class="small">Sigue en este móvil tal como la dejaste.</p><div class="row"><button class="p g" data-a="resumelocal">Continuar partida local</button><button data-a="forgetlocal">Borrarla</button></div></div>`:''}
   ${ses?`<div class="card"><h2>↩️ Tu última mesa sigue ahí</h2><p class="small">Mesa <b>${esc(ses.code)}</b> como <b>${esc(ses.nombre||'')}</b>. Si se te cerró la pestaña o el móvil, vuelve a entrar como el mismo jugador, sin duplicar.</p><div class="row"><button class="p g" data-a="rejoin">Volver a mi mesa</button><button data-a="forgetsession">Olvidar</button></div></div>`:''}
   ${!DB?'<div class="warn"><b>Modo prueba:</b> sin conexión con la base de datos solo funciona entre pestañas de este mismo navegador.</div>':''}
-  <div class="card bhero"><h2>Tu nombre</h2><input id="nm" maxlength="14" placeholder="Nombre" value="${esc(ls.get('nombre'))}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist><label>Color</label>${colors()}
-<label>🎨 Tema visual</label><div class="temas">${TEMAS.map(([id,n,c])=>`<button data-a="tema" data-v="${id}" class="${tema===id?'on':''}" aria-pressed="${tema===id}"><span class="sw" style="background:${c}"></span>${n}</button>`).join('')}</div>
-</div>
-  <div class="card bw">${code?`<p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">${ico('puerta')} Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">${ico('ojo')} Entrar como espectador / pantalla central</button>`
-  :`<label>¿Cómo vais a jugar?</label><div class="seg">
+  ${ls.get('mz_tutorial_visto')?'':`<div class="card"><h2>¿Primera vez aquí?</h2><p class="small">Aprende los gestos en 30 segundos.</p><div class="row"><button class="p g" data-a="tutorial">Ver el tutorial</button><button data-a="tutdismiss">Ahora no</button></div></div>`}
+  <div class="iperfil"><span class="iavatar" style="--c:${COL[joinColor]||'#8b5cf6'}">${esc((nombre||'?').slice(0,1).toUpperCase())}</span><input id="nm" maxlength="14" placeholder="Tu nombre" aria-label="Tu nombre" value="${esc(nombre)}" list="gruponombres"><datalist id="gruponombres">${grupo.map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist></div>
+  ${colors()}
+  ${code?`<div class="card"><p class="s">Mesa</p><div class="code">${esc(code)}</div>${S&&esCentral()?'<p class="small">🖥️ Esta mesa se juega desde <b>un solo teléfono central</b>: no hace falta unirse. Puedes mirarla como espectador.</p>':`<button class="p" style="width:100%;margin-top:10px" data-a="join">${ico('puerta')} Unirme a la mesa</button>`}<button style="width:100%;margin-top:8px" data-a="spectate">${ico('ojo')} Entrar como espectador / pantalla central</button></div>`
+  :`
+`}
+  ${code?'':`<div class="card imesa"><div class="icab">${ARTE.duelo}<span><h2>Nueva partida</h2><small>Con tu mazo, mulligans y daño de comandante</small></span></div>
+  ${inv?'':`<label>Tu mazo</label><div class="row icod"><select class="g" id="seldeck" onchange="ACT.seldeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===selDeck?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select><button data-a="sheet" data-v="decks">${decks.length?'Editar':'＋ Añadir'}</button></div>`}
+<label>¿Cómo vais a jugar?</label><div class="seg">
   <button data-a="mode" data-v="multi" class="${modoCentral?'':'on'}">📱 Cada uno<br>con su teléfono</button>
   <button data-a="mode" data-v="central" class="${modoCentral?'on':''}">🖥️ Un solo teléfono<br>central</button></div>
   <p class="small">${modoCentral?'Este móvil va al centro y controla a todos los jugadores: los añades tú en la sala, sin QR ni códigos para los demás.':'Cada jugador entra desde su móvil con el QR o el código de la mesa.'}</p>
-  <button class="p" style="width:100%" data-a="create">${ico('portal')} ${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
-  <button class="p" style="width:100%;margin-top:8px" data-a="express">${ico('rayo')} Mesa Exprés · un móvil, sin nombres</button>
-  <p class="small">Lo directo: eliges 2-6 jugadores y cada uno es una posición («Jugador 1», «Jugador 2»…) con su tarjeta: su dado, sus mulligans y sus vidas. Sin cuentas, sin códigos, sin QR y sin conexión.</p>
-  <button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
+<button class="p ibtn marco" style="width:100%" data-a="create">${ico('portal')} ${modoCentral?'Crear mesa central':guest?'Crear mesa de invitados':'Crear mesa'}</button>
+  <label>¿Te han pasado un código?</label><div class="row icod">${ARTE.qr}<input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Unirme</button></div></div>
+  <button class="iexpres" data-a="express">${ico('rayo')} Partida exprés · sin nombres ni mazos</button>`}
+  <div class="itiles">
+  ${inv?tile('sheet','grupo','mazos','Mi grupo'):tile('sheet','decks','mazos','Mazos','t1')}
+  ${tile('torneo','','torneo','Torneo<small>todos juegan</small>','t2')}
+  ${tile('sheet','stats','copa','Récords','t3')}
+  </div>
+
+  <details class="iopc" ${iniOpc?'open':''} ontoggle="iniOpc=this.open"><summary>Más opciones</summary>
+  ${code?'':`<div class="card"><button style="width:100%;margin-top:8px" data-a="createlocal">📴 Sin conexión · un móvil central</button>
   <p class="small">Sin internet ni cuenta: añades a los jugadores a mano en este móvil y la partida queda guardada aquí aunque cierres la app.</p>
-  <p class="small">${guest?'Sin mazos, sin regla cero y sin cuenta: solo nombre, color y a jugar. Quien entre por QR o código entrará directamente en este modo.':'Para jugar rápido sin elegir mazos ni cuenta.'}</p>
   ${modoCentral?'':`<button style="width:100%;margin-top:8px" class="${!guest&&aprobarEntrada?'on':''}" data-a="aprobar">${guest?'🔓 Aprobar quién entra: no aplica en invitados':aprobarEntrada?'🔒 Aprobar quién entra: activado':'🔓 Aprobar quién entra: desactivado'}</button>
   <p class="small">${guest?'En partidas de invitados entra quien tenga el código, sin esperas.':aprobarEntrada?'Quien entre con el código o el QR esperará a que tú le aceptes desde la sala: un toque y dentro. Para tu grupo de siempre es el mismo toque de siempre.':'Entra directamente quien tenga el código o el QR, sin que tengas que aceptar a nadie.'}</p>`}
-  <label>🌙 Código de noche (opcional, para varias mesas)</label><input id="nightcode" maxlength="6" placeholder="Ej.: K7QX2" style="text-transform:uppercase">
-  <label>¿Te han pasado un código?</label><div class="row"><input class="g" id="cd" maxlength="6" placeholder="Código" style="text-transform:uppercase;width:auto"><button data-a="code">Entrar</button></div>`}</div>
+<label>🌙 Código de noche (opcional, para varias mesas)</label><input id="nightcode" maxlength="6" placeholder="Ej.: K7QX2" style="text-transform:uppercase">
+</div>`}
   <div class="card"><h2>🌙 Noche de Commander</h2><p class="small">Varias mesas a la vez con una clasificación en vivo. Crea una noche, comparte su código y cada mesa que se vincule sumará sus resultados.</p>
   <div class="row"><input class="g" id="nightview" maxlength="6" placeholder="Código de noche" style="text-transform:uppercase;width:auto"><button data-a="viewnight">Ver noche</button><button class="p" data-a="createnight">Crear noche</button></div></div>
-  ${inv?'<div class="card"><h2>👥 Partida de invitados</h2><p class="small">Sin mazos, sin regla cero y sin cuenta. Solo tu nombre, tu color y a jugar.</p></div>':`<div class="card"><label>Tu mazo para esta partida</label><select id="seldeck" onchange="ACT.seldeck(this.value)"><option value="">Sin mazo elegido</option>${decks.map(d=>`<option value="${esc(d.id)}" ${d.id===selDeck?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}</select>
-  <div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">${ico('grimorio')} Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">${ico('barras')} Estadísticas</button><button class="g" data-a="search">${ico('lupa')} Cartas</button></div></div>`}
+  ${inv?'<div class="card"><h2>👥 Partida de invitados</h2><p class="small">Sin mazos, sin regla cero y sin cuenta. Solo tu nombre, tu color y a jugar.</p></div>':`<div class="card"><div class="row" style="margin-top:8px"><button class="g" data-a="sheet" data-v="decks">${ico('grimorio')} Mis mazos (${decks.length})</button><button class="g" data-a="sheet" data-v="stats">${ico('barras')} Estadísticas</button><button class="g" data-a="search">${ico('lupa')} Cartas</button></div></div>`}
   <div class="card"><h2>👥 Mi grupo</h2><p class="small">${grupo.length?grupo.map(g=>`<span class="badge" style="border-left:8px solid ${COL[g.c]}">${esc(g.n)}</span>`).join(' '):'Guarda a tus jugadores habituales con su color y añádelos de un toque en mesas centrales o de invitados, sin escribir ni escanear QR.'}</p>
   <button style="width:100%;margin-top:8px" data-a="sheet" data-v="grupo">${ico('elfo')} ${grupo.length?'Editar mi grupo ('+grupo.length+')':'Guardar mi grupo'}</button></div>
+  <div class="card"><label>🎨 Tema visual</label><div class="temas">${TEMAS.map(([id,n,c])=>`<button data-a="tema" data-v="${id}" class="${tema===id?'on':''}" aria-pressed="${tema===id}"><span class="sw" style="background:${c}"></span>${n}</button>`).join('')}</div>
+</div>
   ${inv?'':`<div class="card bw"><h2>Cuenta de Google (opcional)</h2>
   ${user?`<p class="small">Sesión iniciada como <b>${esc(user.displayName||user.email||'')}</b>. Tus mazos y estadísticas se guardan en tu perfil.</p><button data-a="signout" style="margin-top:8px">Cerrar sesión</button>`
   :authCargando?`<p class="small">Comprobando tu sesión de Google…</p><button class="p" style="margin-top:8px" disabled>Comprobando sesión…</button>${skelHTML(1)}`
   :`<p class="small">Sin cuenta, todo funciona igual y se guarda en este móvil. Con cuenta, tus mazos y estadísticas te siguen a cualquier móvil.</p><button class="p" data-a="signin" style="margin-top:8px">Entrar con Google</button>`}
   ${authMsg?`<div class="warn">${esc(authMsg)}</div>`:''}
 </div>`}
+  </details>
   ${tarjetaInstalar()}
   </div>`;
 }
@@ -2331,6 +2638,7 @@ const link=()=>location.origin+location.pathname+'?m='+code+(localMode?'&local=1
 function lobby(){
   const o=order(S),me=S.j[pid];
   if(spectator)return central();
+  if(!me&&S.cfg.torneo)return`<div class="card"><h2>Mesa de torneo ${esc(code)}</h2><p>${o.map(i=>esc(S.j[i].n)).join(' · ')}</p>${esCentral()?`<button class="p" style="width:100%" data-a="claim" data-v="${esc(hostId(S))}">📱 Llevar la mesa con este móvil</button>`:'<p class="small">Toca tu nombre.</p>'}</div>${esCentral()?'':claim().replace('¿Ya estabas en esta mesa?','¿Quién eres?')}<button style="width:100%" data-a="leave">Salir</button>`;
   if(!me)return home()+claim();
   const opt=(k,v,t)=>`<div class="st"><span class="g">${t}</span><button data-a="cfg" data-v="${k}:-1">−</button><b>${S.cfg[k]}</b><button data-a="cfg" data-v="${k}:1">+</button></div>`;
   const deckOpts=sel=>`<option value="">Sin mazo</option>${decks.map(d=>`<option value="${esc(d.id)}" ${sel===d.id?'selected':''}>${esc(d.name)}${d.bracket?' · B'+esc(d.bracket):''}</option>`).join('')}`;
@@ -3646,6 +3954,8 @@ const ACT={
     combate.atacantes=[];sheet=null;render();
     toast('⚔️ Combate aplicado: '+detalle)},
   createlocal:()=>createLocal(),
+  torneo:()=>Torneo.abrir(),
+  ininoche:()=>{iniOpc=true;render();const i=$('#nightview');if(i){i.scrollIntoView({block:'center'});i.focus()}},
   express:()=>{exprSetup=true;entrarHorizontalExpres();render()},
   exprback:()=>{exprSetup=false;salirHorizontalExpres();render()},
   exprn:v=>{exprN=Math.min(6,Math.max(2,+v||4));render()},
