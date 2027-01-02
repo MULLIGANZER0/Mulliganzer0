@@ -759,7 +759,9 @@ button.r .ico{color:#ffe1b0}
 .icab{display:flex;gap:12px;align-items:center;margin-bottom:12px}.icab svg{width:64px;height:64px;flex:none}.icab h2{margin:0;font-size:23px;font-family:Cinzel,Copperplate,Georgia,serif}.icab small{display:block;opacity:.85}
 .icod select.g{flex:1;min-width:0;margin:0}
 .ini button.marco.ibtn{width:100%;min-height:60px;font-size:19px;color:var(--primtxt);display:flex;align-items:center;justify-content:center;gap:8px}
-.ini .iexpres{min-height:44px;font-size:14px;background:transparent;border:1px solid var(--borde);box-shadow:none}
+.ini .iexpres{min-height:48px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff5347,#d81f26 55%,#a80f1a);border:1px solid #ff8a7a;box-shadow:0 0 18px 2px rgba(255,60,50,.55),0 0 42px 6px rgba(255,60,50,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.45);animation:iexpresBrillo 2.2s ease-in-out infinite}
+@keyframes iexpresBrillo{0%,100%{box-shadow:0 0 14px 1px rgba(255,60,50,.45),0 0 30px 4px rgba(255,60,50,.20),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.35)}50%{box-shadow:0 0 24px 4px rgba(255,70,55,.75),0 0 54px 10px rgba(255,60,50,.38),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.35)}}
+@media (prefers-reduced-motion:reduce){.ini .iexpres{animation:none}}
 </style>
 </head>
 <body>
@@ -2471,7 +2473,7 @@ function html(){
     premios=`<div class="card tcampeon"><p>Campeón</p><b>👑 ${nom(r.mesas[0].res.g)}</b></div><div class="card"><h2>Premios</h2><p>⚔️ El matón: ${top('bajas')}</p><p>🛡️ El superviviente: ${top('podio')}</p><p>💀 El primero en caer: ${top('primero')}</p></div>`;
   }
   let acciones='';
-  if(!r)acciones=`<button class="p" data-t="ronda">Repartir mesas</button>`;
+  if(!r)acciones=activos().length>=3?`<button class="p" data-t="ronda">Repartir mesas</button>`:`<p class="s">Añade al menos 3 jugadores para poder repartir las mesas.</p>`;
   else if(!completa(r))acciones=r.mesas.some(m=>m.res)?'':`<button data-t="anular">Deshacer este reparto</button>`;
   else if(!r.final)acciones=`<button class="p" data-t="ronda">Otra ronda</button><button class="p" data-t="final">Mesa final</button>`;
   const pendientes=r&&r.mesas.some(m=>!m.res&&!m.code);
@@ -2479,10 +2481,22 @@ function html(){
   if(pendientes)acciones=(creando?'<p class="s">Creando mesas…</p>':`<button class="p" data-t="crear">Crear las mesas en la app</button>`)+acciones;
   if(!terminado)acciones+=ajustes;
   return`<div class="tcaja"><div class="thead"><h1>Torneo</h1><button data-t="cerrar" aria-label="Cerrar">✕</button></div>
-   ${aviso?`<div class="warn">${h(aviso)}</div>`:''}${premios}
+   ${aviso?`<div class="warn">${h(aviso)}</div>`:''}<details class="card"><summary><b>❓ Cómo funciona el torneo</b></summary>
+   <p><b>1. Tú eres el organizador.</b> Todo el torneo se guarda en este móvil; los demás jugadores solo tienen que jugar sus mesas.</p>
+   <p><b>2. Apunta a los jugadores.</b> Escribe cada nombre y pulsa «Añadir» (hacen falta al menos 3). Si alguien se marcha, tócalo en la lista para dejarlo fuera sin borrar sus resultados; si todavía no ha jugado ninguna partida, tocarlo lo quita de la lista.</p>
+   <p><b>3. Elige cómo se juega cada mesa nueva:</b> «Uno por mesa» (un solo móvil en el centro de la mesa) o «Cada uno el suyo». En cada mesa ya repartida lo puedes cambiar mientras siga en la sala, antes de empezar a jugar.</p>
+   <p><b>4. Repartir mesas.</b> La app reparte a los jugadores en mesas de 3 a 5 (si sois 5, una sola mesa de 5) procurando que no se repitan los mismos rivales de las rondas anteriores.</p>
+   <p><b>5. Crea las mesas en la app.</b> Cada mesa nace con su código y su QR: enseña el QR o pasa el código y cada jugador entra en su mesa. ¿Preferís jugar sin la app? Pulsa «Apuntar a mano» en esa mesa y apunta tú el resultado al acabar.</p>
+   <p><b>6. Los resultados se recogen solos.</b> Cuando una mesa creada en la app termina, el torneo lee quién ganó, quién quedó segundo, quién cayó primero y cuántas eliminaciones hizo cada uno, y lo apunta sin que toques nada. Si algo sale mal, el botón «Corregir» de esa mesa te deja arreglarlo.</p>
+   <p><b>7. Puntuación.</b> Ganar vale <b>4 puntos</b>, quedar segundo <b>2 puntos</b> y cada eliminación que hagas <b>1 punto</b>. La clasificación se ordena por la media de puntos por partida, para que quien haya jugado menos partidas no salga perjudicado.</p>
+   <p><b>8. Rondas, las que quieras.</b> Al terminar una ronda puedes repartir otra, y otra, sin límite.</p>
+   <p><b>9. La mesa final.</b> Cuando lo decidas, pulsa «Mesa final»: se sientan los mejores de la clasificación (para optar a ella hay que haber jugado al menos la mitad de las partidas) y el resto sigue jugando en las mesas del honor. Quien gane la mesa final es el <b>campeón</b> 👑.</p>
+   <p><b>10. Premios.</b> Al acabar se reparten los premios de la casa: ⚔️ el matón (más eliminaciones), 🛡️ el superviviente (más podios) y 💀 el primero en caer (más veces eliminado el primero).</p>
+   <p><b>11. Copia de seguridad.</b> El torneo vive solo en este móvil: haz una copia con el botón de abajo y guárdala donde quieras (tus notas, un WhatsApp…). Si cambias de móvil o algo falla, «Restaurar copia» lo recupera entero en cualquier teléfono.</p>
+   </details>${premios}
    ${r&&!terminado?`<h2>${r.final?'Final':'Ronda '+T.r.length}</h2>`:''}${r&&!terminado?r.mesas.map((m,i)=>mesaHTML(m,i,r)).join(''):''}
    ${terminado&&r.mesas.some(m=>!m.res)?r.mesas.map((m,i)=>m.res?'':mesaHTML(m,i,r)).join(''):''}
-   ${acciones}${clas}${hayFinal()?'':jugadores}
+   ${!r?jugadores:''}${acciones}${clas}${r?(hayFinal()?'':jugadores):''}
    ${T.j.length?`<div class="row"><button data-t="copia">📋 Copia de seguridad</button><button data-t="restaurar">♻️ Restaurar copia</button></div><button data-t="nuevo">Empezar un torneo nuevo</button>`:''}</div>`;
 }
 function pintar(){
